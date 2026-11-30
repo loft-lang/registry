@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-11-30T14:31:21Z",
+  "updated": "2026-11-30T16:52:47Z",
   "packages": {
     "cbor": {
       "description": "Signable canonical CBOR (RFC 8949), pure loft — canonical map-key ordering, full decode, byte-identical encode->decode->encode, native == wasm.",
@@ -39021,6 +39021,315 @@
             }
           ],
           "published": "2026-11-29T13:11:32Z"
+        },
+        "0.4.3": {
+          "url": "https://github.com/loft-lang/loft-libs-game/releases/download/time-v0.4.3/time-0.4.3.tar.gz",
+          "sha256": "f6db6cec5d9d61ae637f6a75d6e73a1f9e02a313ffc3aff6cc1c972a47756d16",
+          "size": 25501,
+          "loft": ">=2026.10.20261002",
+          "api_compatible_with": "0.4.0",
+          "data_compatible_with": "0.3.0",
+          "subpath": "time",
+          "deps": {},
+          "api": [
+            {
+              "sig": "pub fn from_ymd(fy: integer, fmo: integer, fd: integer) -> integer",
+              "doc": "Epoch-ms at UTC midnight of the given calendar date.\nExample: @TIM-001"
+            },
+            {
+              "sig": "pub fn from_millis(ms: integer) -> integer",
+              "doc": "Identity wrapper — for readability where a raw ms count becomes a time."
+            },
+            {
+              "sig": "pub fn from_unix_seconds(secs: integer) -> integer",
+              "doc": "Epoch-SECONDS boundary.  Garmin / Strava REST APIs speak Unix seconds\n(`.timestamp()`), while loft times are milliseconds — convert at the edge."
+            },
+            {
+              "sig": "pub fn to_unix_seconds(uts: integer) -> integer",
+              "doc": "Whole seconds since the epoch — what a system call or a wire format usually wants,\nwhere this library works in milliseconds."
+            },
+            {
+              "sig": "pub fn parse(ps: text) -> integer?",
+              "doc": "Parse an ISO date \"YYYY-MM-DD\", optionally followed by \" HH:MM[:SS]\"\nor \"THH:MM[:SS]\" with an optional trailing \"Z\".\n\nNull (test with `!result`) means the text is not SHAPED like a date —\ntoo short, or a non-digit where a digit belongs.  It never means the\ndate is not real: out-of-range fields ROLL OVER, so \"2026-13-45\"\nanswers 2027-02-14 and \"2026-02-30\" answers 2026-03-02, both non-null.\nTo reject an impossible date, round-trip it through `format_date`.\nExample: @TIM-002"
+            },
+            {
+              "sig": "pub fn year(yt: integer) -> integer",
+              "doc": "The calendar year, UTC.  Proleptic Gregorian, so it is defined before 1970 too."
+            },
+            {
+              "sig": "pub fn month(mt: integer) -> integer",
+              "doc": "The month, 1..12 — one-based, as a calendar reads."
+            },
+            {
+              "sig": "pub fn day(dt: integer) -> integer",
+              "doc": "The day of the month, 1..31."
+            },
+            {
+              "sig": "pub fn hour(ht: integer) -> integer",
+              "doc": "The hour of the day, 0..23, in UTC."
+            },
+            {
+              "sig": "pub fn minute(mit: integer) -> integer",
+              "doc": "The minute of the hour, 0..59."
+            },
+            {
+              "sig": "pub fn second(st: integer) -> integer",
+              "doc": "The second of the minute, 0..59."
+            },
+            {
+              "sig": "pub fn weekday(wt: integer) -> integer",
+              "doc": "0 = Monday .. 6 = Sunday.  1970-01-01 was a Thursday (weekday 3)."
+            },
+            {
+              "sig": "pub fn add_days(adt: integer, days: integer) -> integer",
+              "doc": "Step by whole days / weeks / seconds.  These exist because the raw\nvalue is MILLISECONDS: `t + 3` is three thousandths of a second, and\nreads at the call site like three of whatever the reader had in mind.\nExample: @TIM-001"
+            },
+            {
+              "sig": "pub fn add_weeks(awt: integer, weeks: integer) -> integer",
+              "doc": "Move by whole weeks.  Calendar-safe like `add_days`: no hour drifts, because there is\nno daylight saving in this model."
+            },
+            {
+              "sig": "pub fn add_seconds(ast: integer, secs: integer) -> integer",
+              "doc": "Move by whole seconds."
+            },
+            {
+              "sig": "pub fn days_between(da: integer, db: integer) -> integer",
+              "doc": "Calendar days from `a` to `b` (b later → positive) — a count of\nUTC-MIDNIGHTS CROSSED, not of elapsed time, so a 26-hour span can\nanswer 2 where a 46-hour span answers 1.  This is the streak /\n\"day 3 of\" question; for elapsed time use `seconds_between`.\nExample: @TIM-003"
+            },
+            {
+              "sig": "pub fn seconds_between(sa: integer, sb: integer) -> integer",
+              "doc": "Elapsed whole seconds from `a` to `b`, TRUNCATED TOWARD ZERO — a\nbackwards span of 1.5 s answers -1, not -2.\nExample: @TIM-003"
+            },
+            {
+              "sig": "pub fn start_of_day(sdt: integer) -> integer",
+              "doc": "Midnight UTC at the start of this day — the anchor for bucketing events by day.\nFor a local day, offset first with `to_local`."
+            },
+            {
+              "sig": "pub fn start_of_week(swt: integer) -> integer",
+              "doc": "Monday 00:00 UTC of the week containing `t`."
+            },
+            {
+              "sig": "pub fn at_time(atd: integer, hh: integer, mm: integer, ss: integer) -> integer",
+              "doc": "Combine a date with a time-of-day given as components (datetime.combine)."
+            },
+            {
+              "sig": "pub fn combine(cmd: integer, time_text: text) -> integer?",
+              "doc": "Combine a date with an \"HH:MM\" or \"HH:MM:SS\" time string.  Mirrors\n`datetime.combine(date, time.fromisoformat(s))`.  Null on a\nmis-SHAPED time only — as with `parse`, out-of-range fields roll over\n(\"99:99\" lands four days later), so this never rejects a real clock.\nExample: @TIM-002"
+            },
+            {
+              "sig": "pub fn iso_year(iyt: integer) -> integer",
+              "doc": "Example: @TIM-005"
+            },
+            {
+              "sig": "pub fn iso_week(iwt: integer) -> integer",
+              "doc": "Example: @TIM-005"
+            },
+            {
+              "sig": "pub fn to_local(lt: integer, offset_min: integer) -> integer",
+              "doc": "Shift so that the field accessors / formatters yield local values.\nThe answer is an INSTANT moved by the offset, so it must never be\ncompared with, or subtracted from, an unshifted time.\nExample: @TIM-004"
+            },
+            {
+              "sig": "pub fn local_day(ldt: integer, offset_min: integer) -> integer",
+              "doc": "UTC-midnight key of the local calendar day containing `t` — a value\nto GROUP by, not the instant local midnight happened (that is\n`local_day(t, off) - off * 60000`).\nExample: @TIM-004"
+            },
+            {
+              "sig": "pub fn today(offset_min: integer) -> integer",
+              "doc": "The local calendar day for \"now\" at the given offset."
+            },
+            {
+              "sig": "pub fn format_date(fdt: integer) -> text",
+              "doc": "The date as YYYY-MM-DD."
+            },
+            {
+              "sig": "pub fn format_time(ftt: integer) -> text",
+              "doc": "The time as HH:MM."
+            },
+            {
+              "sig": "pub fn format_seconds(fst: integer) -> text",
+              "doc": "The time as HH:MM:SS, when the seconds matter."
+            },
+            {
+              "sig": "pub fn format_datetime(fdtt: integer) -> text",
+              "doc": "Date and time together, for a log line or a label."
+            },
+            {
+              "sig": "pub fn format_iso(fit: integer) -> text",
+              "doc": "Full ISO-8601 in UTC — the spelling to store or send, and the one `parse` reads back."
+            },
+            {
+              "sig": "pub fn weekday_name(wnt: integer) -> text",
+              "doc": "The weekday's short English name (\"Mon\" … \"Sun\"), for display only."
+            },
+            {
+              "sig": "pub fn month_name(mnt: integer) -> text",
+              "doc": "The month's short English name (\"Jan\" … \"Dec\"), for display only."
+            },
+            {
+              "sig": "pub value struct DateTime { ms: integer }",
+              "doc": "A point in time: milliseconds since the epoch, UTC.  `date` and `datetime` make one, and\n`\"2026-07-08\" as DateTime` parses one; subtracting two gives a `Duration`."
+            },
+            {
+              "sig": "pub value struct Duration { ms: integer }",
+              "doc": "A span of time in milliseconds, negative when it runs backwards.  `milliseconds`,\n`seconds`, `minutes`, `hours`, `days` and `weeks` make one."
+            },
+            {
+              "sig": "pub fn date(dcy: integer, dcmo: integer, dcd: integer) -> DateTime",
+              "doc": "── DateTime construction ──\nA DateTime at midnight UTC on this calendar date — the usual way into the typed layer."
+            },
+            {
+              "sig": "pub fn datetime(tcy: integer, tcmo: integer, tcd: integer, tch: integer, tcmi: integer, tcs: integer) -> DateTime",
+              "doc": "A DateTime at an exact calendar date and time of day, UTC."
+            },
+            {
+              "sig": "pub fn milliseconds(nms: integer) -> Duration",
+              "doc": "── Duration construction ──\nA Duration of this many milliseconds."
+            },
+            {
+              "sig": "pub fn seconds(nsec: integer) -> Duration",
+              "doc": "A Duration of this many seconds."
+            },
+            {
+              "sig": "pub fn minutes(nmin: integer) -> Duration",
+              "doc": "A Duration of this many minutes."
+            },
+            {
+              "sig": "pub fn hours(nhr: integer) -> Duration",
+              "doc": "A Duration of this many hours."
+            },
+            {
+              "sig": "pub fn days(nday: integer) -> Duration",
+              "doc": "A Duration of this many days.  Add it to a DateTime rather than doing the arithmetic\nyourself, so the unit is in the code instead of in your head."
+            },
+            {
+              "sig": "pub fn weeks(nwk: integer) -> Duration",
+              "doc": "A Duration of this many weeks."
+            },
+            {
+              "sig": "pub fn year(self: DateTime) -> integer",
+              "doc": "── DateTime field accessors (methods; delegate to the integer API above) ──\nThis value's year."
+            },
+            {
+              "sig": "pub fn month(self: DateTime) -> integer",
+              "doc": "This value's month."
+            },
+            {
+              "sig": "pub fn day(self: DateTime) -> integer",
+              "doc": "This value's day."
+            },
+            {
+              "sig": "pub fn hour(self: DateTime) -> integer",
+              "doc": "This DateTime's hour, the method form of the free function above."
+            },
+            {
+              "sig": "pub fn minute(self: DateTime) -> integer",
+              "doc": "This DateTime's minute, the method form of the free function above."
+            },
+            {
+              "sig": "pub fn second(self: DateTime) -> integer",
+              "doc": "This DateTime's second, the method form of the free function above."
+            },
+            {
+              "sig": "pub fn weekday(self: DateTime) -> integer",
+              "doc": "This value's weekday."
+            },
+            {
+              "sig": "pub fn iso_year(self: DateTime) -> integer",
+              "doc": "This value's iso year."
+            },
+            {
+              "sig": "pub fn iso_week(self: DateTime) -> integer",
+              "doc": "This value's iso week."
+            },
+            {
+              "sig": "pub fn weekday_name(self: DateTime) -> text",
+              "doc": "This DateTime's weekday name, the method form of the free function above."
+            },
+            {
+              "sig": "pub fn month_name(self: DateTime) -> text",
+              "doc": "This DateTime's month name, the method form of the free function above."
+            },
+            {
+              "sig": "pub fn to_millis(self: DateTime) -> integer",
+              "doc": "This DateTime as milliseconds since the epoch — the way OUT of the typed layer, for\nstorage, a wire format, or the plain-integer routines above."
+            },
+            {
+              "sig": "pub fn total_millis(self: Duration) -> integer",
+              "doc": "── Duration accessors ──\nThe span in whole milliseconds — its exact value."
+            },
+            {
+              "sig": "pub fn total_seconds(self: Duration) -> integer",
+              "doc": "The span in whole seconds, truncated toward zero."
+            },
+            {
+              "sig": "pub fn total_minutes(self: Duration) -> integer",
+              "doc": "The span in whole minutes, truncated toward zero."
+            },
+            {
+              "sig": "pub fn total_hours(self: Duration) -> integer",
+              "doc": "The span in whole hours, truncated toward zero."
+            },
+            {
+              "sig": "pub fn total_days(self: Duration) -> integer",
+              "doc": "The span in whole days, truncated toward zero."
+            },
+            {
+              "sig": "pub operator compare(self: DateTime, other: DateTime) -> Ordering",
+              "doc": "── DateTime operators (comparison + typed arithmetic) ──\n`==` and `!=` compare the one field, so two DateTimes are equal at the same millisecond.\nOrders instants, so dates compare with `<`, `<=`, `>`, `>=` like numbers.\nBy `<` and `>`, which every loft reads: an operator is not called by name (`self.ms.compare`)."
+            },
+            {
+              "sig": "pub operator minus(self: DateTime, other: DateTime) -> Duration",
+              "doc": "DateTime - DateTime is the Duration BETWEEN them, which is why a span never has to be\nspelled as a bare integer."
+            },
+            {
+              "sig": "pub operator minus(self: DateTime, span: Duration) -> DateTime",
+              "doc": "DateTime - Duration moves backward by the span."
+            },
+            {
+              "sig": "pub operator plus(self: DateTime, span: Duration) -> DateTime",
+              "doc": "DateTime + Duration moves forward by the span."
+            },
+            {
+              "sig": "pub operator negate(self: Duration) -> Duration",
+              "doc": "The same span, backwards: `-span`."
+            },
+            {
+              "sig": "pub operator compare(self: Duration, other: Duration) -> Ordering",
+              "doc": "── Duration operators ──\n`==` and `!=` compare the length.\nOrders spans by length."
+            },
+            {
+              "sig": "pub operator plus(self: Duration, other: Duration) -> Duration",
+              "doc": "Two spans add."
+            },
+            {
+              "sig": "pub operator minus(self: Duration, other: Duration) -> Duration",
+              "doc": "One span less another."
+            },
+            {
+              "sig": "pub operator times(self: Duration, factor: integer) -> Duration",
+              "doc": "A span scaled by a whole number — `minutes(5) * 3` is fifteen minutes."
+            },
+            {
+              "sig": "pub operator to_text(self: DateTime, spec: text) -> text",
+              "doc": "── custom formatting (`operator to_text`: \"{dt}\" and \"{dt:spec}\") ──\n\"\" / \"datetime\" -> YYYY-MM-DD HH:MM · \"date\" -> YYYY-MM-DD · \"time\" -> HH:MM\n\"seconds\" -> HH:MM:SS · \"iso\" -> …THH:MM:SSZ · \"wday\" -> Mon · \"month\" -> May"
+            },
+            {
+              "sig": "pub operator to_text(self: Duration, _spec: text) -> text",
+              "doc": "A Duration renders as [-]H:MM:SS (hours may exceed 24)."
+            },
+            {
+              "sig": "pub operator to_integer(self: DateTime) -> integer",
+              "doc": "── conversions (`as`) ──\n`dt as integer`: the point in time as milliseconds since the epoch, UTC."
+            },
+            {
+              "sig": "pub operator to_date_time(self: integer) -> DateTime",
+              "doc": "`ms as DateTime`: milliseconds since the epoch, UTC, as a point in time — the way back from\n`as integer`, and the checked path from `parse` (see FALLIBILITY above)."
+            },
+            {
+              "sig": "pub operator to_date_time(self: text) -> DateTime",
+              "doc": "text -> DateTime: a TOTAL best-effort parse (bad input -> epoch); see the\nFALLIBILITY note above for the checked path via `parse`.\nExample: @TIM-002"
+            }
+          ],
+          "published": "2026-11-30T16:52:47Z"
         }
       }
     },
