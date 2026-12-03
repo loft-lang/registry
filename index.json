@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-03T16:02:01Z",
+  "updated": "2026-12-03T20:58:11Z",
   "packages": {
     "cbor": {
       "description": "Signable canonical CBOR (RFC 8949), pure loft — canonical map-key ordering, full decode, byte-identical encode->decode->encode, native == wasm.",
@@ -6391,6 +6391,147 @@
             }
           ],
           "published": "2026-11-29T13:09:01Z"
+        },
+        "0.2.10": {
+          "url": "https://github.com/loft-lang/loft-libs-graphics/releases/download/gridmesh-v0.2.10/gridmesh-0.2.10.tar.gz",
+          "sha256": "437398eaffec751057a82fa0a7580db1fa375a7702980df92b0f9a95ae54db61",
+          "size": 24801,
+          "loft": ">=2026.7.2",
+          "api_compatible_with": "0.2.0",
+          "data_compatible_with": "0.2.0",
+          "subpath": "gridmesh",
+          "deps": {},
+          "api": [
+            {
+              "sig": "pub struct CellRef { ck: i64, ix: integer }",
+              "doc": "A coord→cell-index reference, stored in the spatial-index hash keyed on\nthe encoded coordinate `ck`."
+            },
+            {
+              "sig": "pub fn enc_coord(x: integer, y: integer) -> i64",
+              "doc": "Encode an offset coord into one integer key.  The hex world is small;\n±2^20 per axis covers it with room to spare and stays within i64."
+            },
+            {
+              "sig": "pub fn build_index(xs: const vector<integer>, ys: const vector<integer>) -> hash<CellRef[ck]>",
+              "doc": "Build the coord→cell-index spatial index for a placement-ordered cell\nlist given as parallel (xs, ys).  O(N), built once and reusable across\nneighbour/on-axis queries."
+            },
+            {
+              "sig": "pub fn axial_dq(d: integer) -> integer",
+              "doc": "Axial unit-direction components for hex axis d (0..5), via 60°·d.\nBranch form avoids per-call vector-literal allocation."
+            },
+            {
+              "sig": "pub fn axial_dr(d: integer) -> integer",
+              "doc": "The r half of that same direction.  Read as a PAIR with `axial_dq` — one\ndirection, two components, and neither is meaningful alone."
+            },
+            {
+              "sig": "pub fn step_x(x: integer, y: integer, d: integer, k: integer) -> integer",
+              "doc": "Offset coord `k` steps from (x, y) along hex axis `d`.\nExample: @GRM-005 — step_x/step_y are a PAIR on the same (x, y); row parity is\nwhy step_x needs the y argument."
+            },
+            {
+              "sig": "pub fn step_y(_x: integer, y: integer, d: integer, k: integer) -> integer",
+              "doc": "The y half of the pair.  Row parity does not reach it — a step along an axis\nmoves whole rows — which is why this ignores x where `step_x` cannot."
+            },
+            {
+              "sig": "pub fn idx_at(cidx: const hash<CellRef[ck]>, x: integer, y: integer) -> integer",
+              "doc": "snap index of the cell at (x, y), or -1 if none.  (`cidx` not `index`\n— `index` is a reserved keyed-collection-type keyword in loft.)\nExample: @GRM-005 — a miss is the -1 sentinel, so guard with `>= 0`, not a\nnull test."
+            },
+            {
+              "sig": "pub fn nbr_count_idx(cidx: const hash<CellRef[ck]>, cx: integer, cy: integer) -> integer",
+              "doc": "Index-backed filled-neighbour count (distance 1) — the 6 axis-1 cells."
+            },
+            {
+              "sig": "pub struct SegMesh { kinds: vector<u8>, x0s: vector<single>, y0s: vector<single>, z0s: vector<single>, x1s: vector<single>, y1s: vector<single>, z1s: vector<single>, colors: vector<u8>, cell_ix: vector<integer> }",
+              "doc": "── B1: SegMesh accumulator ──────────────────────────────────────────\n\nStruct-of-arrays line-segment mesh for segment/ribbon consumers (the\ncrystal rule).  Each segment is a 3D line (x0,y0,z0)→(x1,y1,z1) with a\nkind, a colour, and the OWNING cell index (`cell_ix`) — the latter lets\na consumer attribute a segment back to its cell (e.g. GPU bloom-from-\ncentre keyed by cell age) and lets the dirty-rebuild find-and-replace a\ncell's segments.  Coordinates are `single` (f32 — the GPU VBO format,\nno precision loss vs what is rendered) and kind/colour are `u8`\n(M1 narrowing: ~60 % less memory than the i64/f64 prototype)."
+            },
+            {
+              "sig": "pub fn seg_mesh_new() -> SegMesh",
+              "doc": "An empty segment mesh: the nine parallel arrays `emit_segment` appends into.\nFlat and parallel rather than a vector of records, so a chunk rebuild\nconcatenates (`seg_mesh_append`) instead of walking a structure."
+            },
+            {
+              "sig": "pub fn emit_segment(m: SegMesh, kind: integer, x0: float, y0: float, z0: float, x1: float, y1: float, z1: float, color: integer, owner: integer)",
+              "doc": "Append one segment owned by cell `owner`.  Callers pass `float` coords\nand `integer` kind/colour; they are narrowed to the storage width here."
+            },
+            {
+              "sig": "pub fn seg_len(m: const SegMesh) -> integer",
+              "doc": "Number of segments in the mesh."
+            },
+            {
+              "sig": "pub fn seg_mesh_append(dst: SegMesh, src: const SegMesh)",
+              "doc": "Append all of `src`'s segments onto `dst` (concatenate the nine parallel\narrays).  Used to assemble a render-group mesh from its chunks' CACHED\nmeshes and to concatenate chunk meshes into a full build — order-preserving,\nso the consumer can rely on a stable per-group draw order."
+            },
+            {
+              "sig": "pub struct ChunkKey { ck: i64, cx: integer, cy: integer }",
+              "doc": "A chunk-space coordinate.  `ck = enc_coord(cx, cy)` is its identity for\ndedup in the dirty index."
+            },
+            {
+              "sig": "pub fn chunk_of(x: integer, y: integer, shift: integer) -> ChunkKey",
+              "doc": "The chunk owning offset coord (x, y) for a field with `shift`\n(chunk = 1<<shift cells per axis; shift 5 = the moros 32×32 chunk)."
+            },
+            {
+              "sig": "pub struct ChunkField { layout: integer, xs: vector<integer>, ys: vector<integer>, cidx: hash<CellRef[ck]>, chunk_shift: integer, halo_k: integer, dirty: hash<ChunkKey[ck]>, buckets: hash<ChunkBucket[ck]> }",
+              "doc": "A grid of cells partitioned into chunks: the cell coordinates, a coordinate-to-cell\nindex, and the dirty chunks and per-chunk buckets kept up to date as cells are added.\n`field_new` makes one and `field_add_cell` grows it."
+            },
+            {
+              "sig": "pub fn field_new(layout: integer, xs: vector<integer>, ys: vector<integer>, chunk_shift: integer, halo_k: integer) -> ChunkField",
+              "doc": "Build a field from placement-ordered coords.  `layout` is 0 (odd-row\noffset coordinates, the only layout); `chunk_shift` makes a chunk 1 <<\nchunk_shift cells a side; `halo_k` is how far across a border a rule may\nread.  The dirty index starts empty; the spatial index (cidx) and the\nchunk->cell partition (buckets) are built once (O(N)) and maintained\nincrementally thereafter (field_add_cell), so a later collect_dirty_inputs\nis O(dirty), not O(N)."
+            },
+            {
+              "sig": "pub fn field_add_cell(f: ChunkField, x: integer, y: integer)",
+              "doc": "Edit — append a new cell (its index = old len(xs)), add it to its chunk's\nbucket (O(1) amortised), and mark its chunk (+ halo-border neighbours)\ndirty.  Keeping the bucket current here is what makes collect_dirty_inputs\nO(dirty) rather than a full re-partition."
+            },
+            {
+              "sig": "pub fn field_mark_dirty(f: ChunkField, x: integer, y: integer)",
+              "doc": "Edit — RECOLOUR an existing cell: mark its chunk (+ halo border) dirty\nwithout touching the coord arrays or index (the cell stays; only its\nconsumer-side payload — colour/height — changed).  Erase uses\nfield_remove_cell instead (it must also drop the cell from the index)."
+            },
+            {
+              "sig": "pub fn field_remove_cell(f: ChunkField, x: integer, y: integer)",
+              "doc": "Edit — REMOVE an existing cell: drop it from the spatial index (cidx) and\nits chunk bucket, then mark its chunk (+ halo border) dirty.  The MIRROR of\nfield_add_cell, sharing mark_borders so a removal flows through the IDENTICAL\nincremental rebuild path as a paint.  The coord slot in xs/ys is deliberately\nLEFT in place (not compacted): cell indices the field already handed out stay\nstable, so a consumer's parallel per-cell arrays (e.g. the projector's bloom\nbirths, indexed by cell index) are not invalidated.  The orphaned slot is\nnever read again — its index is in no bucket and no longer in cidx — and\nre-painting the same coord allocates a FRESH index (field_add_cell appends),\nso identity is never reused.\nExample: @GRM-003 — the indices a consumer already holds stay valid across a\nremoval; a repaint is a new one."
+            },
+            {
+              "sig": "pub fn clear_dirty(f: ChunkField)",
+              "doc": "Clear the dirty index after a rebuild.\nExample: @GRM-001 — where `clear_dirty` sits in the edit → collect → rebuild\ncycle, and what skipping it costs."
+            },
+            {
+              "sig": "pub fn dirty_count(f: const ChunkField) -> integer",
+              "doc": "Number of chunks currently dirty (verification / O(dirty) sizing)."
+            },
+            {
+              "sig": "pub fn chunk_is_dirty(f: const ChunkField, x: integer, y: integer) -> boolean",
+              "doc": "Is the chunk owning (x, y) currently marked dirty?"
+            },
+            {
+              "sig": "pub struct ChunkInput { key: ChunkKey, cell_ixs: vector<integer>, halo_ixs: vector<integer> }",
+              "doc": "── B3: ChunkInput + per-chunk gather ─────────────────────────────────\n\nWhat a per-cell RULE needs for ONE chunk: the indices of the cells it\nOWNS (emit geometry for these) + the ≤halo_k border-neighbour cells in\nOTHER chunks it may READ as context.  COMPACT — no payload, and NO copy\nof the shared spatial index (`cidx`).  The rule receives `cidx`\nSEPARATELY as a read-only ref (keyed params don't deep-copy) and `par`\nforwards it as a context arg, so the per-chunk working set stays small\nand cache-resident (copying the whole index per chunk would be O(N))."
+            },
+            {
+              "sig": "pub fn all_inputs(f: const ChunkField, halo_k: integer) -> vector<ChunkInput>",
+              "doc": "One ChunkInput per chunk that holds cells (the full-build work-list).\nReads the wired-in `f.buckets` (no re-partition).\nExample: @GRM-002 — emit for `cell_ixs`, only READ `halo_ixs`; the partition that\nmakes border geometry appear exactly once."
+            },
+            {
+              "sig": "pub fn collect_dirty_inputs(f: const ChunkField, halo_k: integer) -> vector<ChunkInput>",
+              "doc": "One ChunkInput per DIRTY chunk (the incremental-rebuild work-list).\nIterates ONLY the dirty set and looks up each dirty chunk's bucket — so\nthe cost is O(dirty chunks × their cells), independent of total N.  A\ndirty chunk with no owned cells (a halo-marked empty neighbour) is\nskipped.  Clear the dirty index after rebuilding.\nExample: @GRM-001 — the edit → collect → rebuild → clear cycle end to end."
+            },
+            {
+              "sig": "pub struct GroupKey { gk: i64, gx: integer, gy: integer }",
+              "doc": "One render group: `(gx, gy)` its position in group coordinates (chunk coordinates\ndivided by `group_dim`), `gk` the two encoded as one key.  `group_of` answers it."
+            },
+            {
+              "sig": "pub struct GroupInput { key: GroupKey, chunk_cks: vector<i64> }",
+              "doc": "The chunk ck's a group contains that actually hold cells (the assemble\nwork-list).  No mesh here — gridmesh partitions; the consumer owns meshes."
+            },
+            {
+              "sig": "pub fn group_of(cx: integer, cy: integer, group_dim: integer) -> GroupKey",
+              "doc": "The group owning CHUNK coord (cx, cy): chunk-space divided by group_dim.\nUses chunk_div so any group_dim works (not just powers of two) — a free dial."
+            },
+            {
+              "sig": "pub fn all_groups(f: const ChunkField, group_dim: integer) -> vector<GroupInput>",
+              "doc": "One GroupInput per group that holds cells (the full-build work-list).\nO(chunks): each non-empty chunk dedups into its group's chunk list."
+            },
+            {
+              "sig": "pub fn collect_dirty_groups(f: const ChunkField, group_dim: integer) -> vector<GroupInput>",
+              "doc": "One GroupInput per DIRTY group (the incremental re-upload work-list).\nA group is dirty if any of its chunks is dirty; its chunk_cks lists ALL its\nmember chunks that hold cells (so the consumer reassembles the group's VBO\nfrom those chunks' CACHED meshes — unchanged chunks copied, not rebuilt).\n\nFLAT COST: derives the dirty groups from f.dirty (O(dirty)), then for each\nenumerates its group_dim × group_dim member chunk coords analytically and\nprobes f.buckets — O(dirty groups × group_dim²), independent of total N.\n(Never scans all chunks, which would make per-edit cost grow with N.)\nExample: @GRM-004 — `chunk_cks` lists the group's CLEAN chunks too (copy their\ncached meshes); reading it as \"chunks to rebuild\" rebuilds the whole group."
+            }
+          ],
+          "published": "2026-12-03T20:57:53Z"
         }
       }
     },
@@ -27354,6 +27495,518 @@
             }
           ],
           "published": "2026-11-29T13:08:55Z"
+        },
+        "0.14.6": {
+          "url": "https://github.com/loft-lang/loft-libs-graphics/releases/download/graphics-v0.14.6/graphics-0.14.6.tar.gz",
+          "sha256": "50f086932461e4c8a65919e3d1163c125b39739f6bb655e706deb1bca8d177a8",
+          "size": 215209,
+          "loft": ">=2026.11.20261113",
+          "api_compatible_with": "0.14.1",
+          "data_compatible_with": "0.14.1",
+          "subpath": "graphics",
+          "deps": {
+            "mesh3d": ">=0.1.1",
+            "glb": ">=0.1.1",
+            "imaging": ">=0.5.1",
+            "gpu": ">=0.4.1",
+            "gpu_gl": ">=0.3.0",
+            "gpu_host": ">=0.1.1"
+          },
+          "api": [
+            {
+              "sig": "pub fn rgba(cr: integer, cg: integer, cb: integer, ca: integer) -> i64",
+              "doc": "Pack RGBA channels into a single integer using bitwise ops.\nLayout: bits 24..31 = alpha, 16..23 = red, 8..15 = green, 0..7 = blue.\nLoft integers are 64-bit signed post-2c, so the packed value fits\ndirectly — no widening cast needed.  Each channel is MASKED to 8 bits, so an\nout-of-range argument wraps rather than saturating or being refused.\nExample: @GFX-001 — the alpha byte is the one a hand-written hex literal\nleaves at zero, and a zero alpha is fully transparent."
+            },
+            {
+              "sig": "pub fn rgb(cr: integer, cg: integer, cb: integer) -> i64",
+              "doc": "Opaque colour: the same pack with alpha 255.  `rgb(255, 0, 0)` is 0xFFFF0000 —\nNOT the 0xFF0000 a reader reaches for, which has alpha 0.\nExample: @GFX-001 — why the literal and this call are different colours, and\nwhat each compositing path does with the difference."
+            },
+            {
+              "sig": "pub fn color_r(color: i64) -> integer",
+              "doc": "The channels back out of a packed colour, matching `rgba`'s layout — red,\ngreen, blue, then alpha off the high byte."
+            },
+            {
+              "sig": "pub fn color_g(color: i64) -> integer",
+              "doc": "Green."
+            },
+            {
+              "sig": "pub fn color_b(color: i64) -> integer",
+              "doc": "Blue."
+            },
+            {
+              "sig": "pub fn color_a(color: i64) -> integer",
+              "doc": "Alpha.  255 is opaque; a colour written as a bare 0xRRGGBB literal reads 0\nhere, which is what makes it composite to nothing."
+            },
+            {
+              "sig": "pub struct Canvas { const width: integer, const height: integer, const data: vector<u32> }",
+              "doc": "A 2D pixel canvas: one packed 0xAARRGGBB `u32` a pixel, 4 bytes, stored\nrow-major: data[y * width + x].  A colour handed to a canvas keeps its low 32 bits."
+            },
+            {
+              "sig": "pub fn canvas(cw: integer, ch: integer, fill_color: i64) -> Canvas",
+              "doc": "Create a canvas filled with a solid color."
+            },
+            {
+              "sig": "pub fn get_pixel(self: const Canvas, gx: integer, gy: integer) -> i64",
+              "doc": "Get pixel color at (x, y). Returns 0 if out of bounds — and 0 is a COLOUR the\ncanvas can hold (`rgba(0, 0, 0, 0)`), so the answer cannot serve as a bounds\ntest.  Bound with `width`/`height`.\nExample: @GFX-003 — a neighbourhood scan that tests the returned colour\nmiscounts its own transparent pixels as off-canvas."
+            },
+            {
+              "sig": "pub fn set_pixel(self: Canvas, sx: integer, sy: integer, color: i64)",
+              "doc": "Set pixel color at (x, y). No-op if out of bounds.  STORES the colour byte for\nbyte, alpha included — it does not composite; `blend_pixel` does.\nExample: @GFX-002 — storing a half-transparent colour replaces what was under\nit, rather than showing through it.\nExample: @GFX-003 — an out-of-range coordinate is declined in silence, so a\nwrong index is a missing part of the drawing, never a message."
+            },
+            {
+              "sig": "pub fn clear(self: Canvas, color: i64)",
+              "doc": "Fill the entire canvas with a solid color."
+            },
+            {
+              "sig": "pub fn blend(dst: i64, src: i64) -> i64",
+              "doc": "Alpha-blend src over dst. Both are 0xAARRGGBB packed integers.\nUses standard \"src over\" compositing: out = src * alpha + dst * (1 - alpha)."
+            },
+            {
+              "sig": "pub fn blend_pixel(self: Canvas, bx: integer, by: integer, color: i64)",
+              "doc": "Draw a pixel with alpha blending at (x, y) — the compositing counterpart to\n`set_pixel`, and the one a caller reaching for alpha usually meant.\nExample: @GFX-002 — store versus composite, side by side."
+            },
+            {
+              "sig": "pub fn fill_rect(self: Canvas, rx: integer, ry: integer, rw: integer, rh: integer, color: i64)",
+              "doc": "Fill a rectangle with a solid color. Clipped to canvas bounds.  Like every\nsolid primitive here it STORES the colour (see `set_pixel`); a rectangle drawn\nin a half-transparent colour is not a translucent overlay.\nExample: @GFX-002 — what the buffer holds afterwards."
+            },
+            {
+              "sig": "pub fn hline(self: Canvas, hx0: integer, hx1: integer, hy: integer, color: i64)",
+              "doc": "Draw a horizontal line from (x0, y) to (x1, y). Clipped.  The end is\nEXCLUSIVE — `[x0, x1)` — and a reversed span draws nothing rather than being\nnormalised.\nExample: @GFX-004 — where a span starts and stops, and what silence looks like."
+            },
+            {
+              "sig": "pub fn vline(self: Canvas, vx: integer, vy0: integer, vy1: integer, color: i64)",
+              "doc": "Draw a vertical line from (x, y0) to (x, y1). Clipped.  Exclusive end and\nno normalisation, exactly like `hline`.\nExample: @GFX-004 — the half-open span rule on both axes."
+            },
+            {
+              "sig": "pub fn draw_rect(self: Canvas, drx: integer, dry: integer, drw: integer, drh: integer, color: i64)",
+              "doc": "Draw a rectangle outline (1px border). Clipped.  Built from four half-open\nspans, so (x, y, w, h) covers x .. x + w - 1 by y .. y + h - 1.\nExample: @GFX-004 — the exact pixels, and the hollow interior."
+            },
+            {
+              "sig": "pub fn draw_line(self: Canvas, lx0: integer, ly0: integer, lx1: integer, ly1: integer, color: i64)",
+              "doc": "Draw a line from (x0, y0) to (x1, y1) using Bresenham's algorithm.\nHandles all octants. Each pixel is set (no blending)."
+            },
+            {
+              "sig": "pub fn draw_circle(self: Canvas, ccx: integer, ccy: integer, radius: integer, color: i64)",
+              "doc": "Draw a circle outline using the midpoint algorithm.\nCenter at (cx, cy) with the given radius. Clipped via set_pixel."
+            },
+            {
+              "sig": "pub fn fill_circle(self: Canvas, fcx: integer, fcy: integer, radius: integer, color: i64)",
+              "doc": "Fill a circle (solid disk). Center at (cx, cy), given radius."
+            },
+            {
+              "sig": "pub fn fill_ellipse(self: Canvas, fex: integer, fey: integer, ferx: integer, fery: integer, color: i64)",
+              "doc": "Fill an axis-aligned ellipse (solid). Center (cx, cy), radii (rx, ry)."
+            },
+            {
+              "sig": "pub fn draw_ellipse(self: Canvas, ecx: integer, ecy: integer, erx: integer, ery: integer, color: i64)",
+              "doc": "Draw an axis-aligned ellipse outline. Center (cx, cy), radii (rx, ry)."
+            },
+            {
+              "sig": "pub fn draw_bezier(self: Canvas, bx0: integer, by0: integer, bx1: integer, by1: integer, bx2: integer, by2: integer, bx3: integer, by3: integer, color: i64)",
+              "doc": "Draw a cubic Bezier curve from (bx0,by0) to (bx3,by3) with control points\n(bx1,by1) and (bx2,by2). Uses adaptive subdivision — splits until segments\nare flat enough, then draws with Bresenham lines.\nFlatness threshold: max deviation of control points from the chord."
+            },
+            {
+              "sig": "pub fn draw_aa_line(self: Canvas, ax0: integer, ay0: integer, ax1: integer, ay1: integer, color: i64)",
+              "doc": "Draw an anti-aliased line using Xiaolin Wu's algorithm.\nUses blend_pixel for sub-pixel coverage."
+            },
+            {
+              "sig": "pub fn fill_triangle(self: Canvas, tx0: integer, ty0: integer, tx1: integer, ty1: integer, tx2: integer, ty2: integer, color: i64)",
+              "doc": "Fill a triangle with vertices (tx0,ty0), (tx1,ty1), (tx2,ty2).\nUses flat-top/flat-bottom decomposition with scanline fill."
+            },
+            {
+              "sig": "pub struct Coord { px: integer, py: integer }",
+              "doc": "A point on the canvas, in pixels.\n\nExists because a polygon is a LIST of them and `fill_triangle`'s six loose\nintegers do not generalise — six is already the edge of what a caller gets\nright in order, and a polygon has no fixed count.\n\nNOT called `Point`: `mesh3d::LightType` has a `Point` variant and `graphics`\ndepends on mesh3d, so the name is taken and the collision is a hard error\n(\"struct 'Point' conflicts with a enumvalue of the same name\"). `Vertex` is\nmesh3d's too. Reach for `Coord` in 2-D graphics code and the 3-D names stay\nwhere they belong."
+            },
+            {
+              "sig": "pub fn fill_polygon(self: Canvas, pts: const vector<Coord>, color: i64)",
+              "doc": "Fill a closed polygon under the EVEN-ODD rule.\n\nThe polygon closes itself: the last point joins the first, so a triangle is\nthree points and not four. Fewer than three points draws nothing.\n\nEven-odd means a point is inside when a ray from it crosses the outline an odd\nnumber of times, so a self-intersecting outline leaves its overlap EMPTY — the\nclassic five-point star is a pentagon-shaped hole with five filled arms. That\nis a choice, not a bug: the alternative (non-zero winding) fills the middle,\nand the two disagree on exactly the shapes people draw deliberately.\n\nMatches `fill_triangle` pixel for pixel on a triangle, which is the reason the\nrow rule below is inclusive rather than the half-open rule a scanline filler\nusually takes. See the note on `polygon_crossings`.\nExample: @GFX-006 — the star's hollow middle, and the triangle agreement."
+            },
+            {
+              "sig": "pub fn resize_lanczos(self: const Canvas, ow: integer, oh: integer) -> Canvas",
+              "doc": "Resample this canvas to `ow` x `oh` with a Lanczos-3 filter.\n\nByte-identical to Pillow's `Image.resize(..., Image.LANCZOS)`, which is the\npoint: the `.draw` corpus renders at 3x and downscales with exactly that, so a\nrenderer that resamples any other way cannot be pixel-compared against it\nhowever good it looks (@PLN146 W0 finding 5).\n\n**Alpha is premultiplied across the resample and undone after**, because\nPillow defines `resize` on an image with alpha as\n`convert(\"RGBa\") -> resize -> convert(\"RGBA\")`. That is a contract, not an\noptimisation: resampling straight RGBA lets a transparent texel's colour bleed\ninto its neighbours, and the two disagree on any edge where alpha varies.\nBoth roundings are Pillow's and neither is the obvious one — `(v*a + 127)/255`\ngoing in, a TRUNCATING divide coming out, and alpha 0 passes its colour\nthrough untouched rather than going black.\nExample: @GFX-007 — why a 3x supersample plus this is not the same picture as\ndrawing once at final size."
+            },
+            {
+              "sig": "pub fn resize_bicubic(self: const Canvas, ow: integer, oh: integer) -> Canvas",
+              "doc": "Resample with a BICUBIC filter — Pillow's `Image.resize` default.\n\nThe default is the reason this exists: `resize(size)` with no `resample=`\nargument is bicubic, and code that builds a small image and enlarges it (a\ngradient computed at 100x100, say) takes that path without naming it. Read\nthe call site's filter off the ARGUMENT LIST and it looks like there isn't\none.\n\n⚠ Bicubic has negative lobes, so an ENLARGEMENT overshoots: a hard 40→200\nstep upscaled 4x spans 28..212 in Pillow and here alike. That is the filter,\nnot a defect — clamping it away would be the defect."
+            },
+            {
+              "sig": "pub fn save_png(self: const Canvas, path: text) -> boolean",
+              "doc": "Save canvas as a PNG file. Automatically uses RGBA if any pixel has alpha < 255,\notherwise uses RGB. Returns true on success.\nExample: @GFX-005 — the choice is read off the pixels, so ONE alpha-0 pixel\n(a hand-written hex literal — @GFX-001) makes the whole file RGBA and that\npixel a transparent hole.\n\nThe PNG is imaging's (a C shim over lodepng), so it is the same file on every target.  A\nrelative path resolves against the program's own directory, as loft's file I/O does.  False\nwhen the canvas is not whole (fewer pixels than width x height) or the file cannot be written."
+            },
+            {
+              "sig": "pub enum Event { KeyDown { pub key: integer, pub mods: integer, pub repeat: boolean }, KeyUp { pub key: integer, pub mods: integer }, Text { pub content: text }, MouseDown { pub button: integer, pub x: float, pub y: float }, MouseUp { pub button: integer, pub x: float, pub y: float }, MouseMove { pub x: float, pub y: float }, Wheel { pub delta: integer, pub x: float, pub y: float }, TouchBegin { pub id: integer, pub x: float, pub y: float }, TouchMove { pub id: integer, pub x: float, pub y: float }, TouchEnd { pub id: integer, pub x: float, pub y: float }, Resize { pub width: integer, pub height: integer } }",
+              "doc": "A window's `events()` answers what arrived since its last poll as a vector of `Event`s, oldest\nfirst.  Each variant carries its own fields, so nothing is latched and nothing is read through\na separate accessor: `match ev { KeyDown { key, mods, repeat } => …, Text { content } => … }`.\n`key` is a KEY_* code (ASCII lower-cased for a character key), `mods` a MOD_* bitmask,\n`button` 1 = left, 2 = right, 4 = middle, `delta` positive scrolls up, positions are pixels\nfrom the window's top-left corner."
+            },
+            {
+              "sig": "pub struct Window { dev: gpu::Device, kept: Kept, pass: Pass, into: integer, into_w: integer, into_h: integer, wipe_quad: vector<gpu::Buffer>, wipes: vector<Wipe> }",
+              "doc": "An open window.  `close` ends it early; otherwise it closes when its owner dies."
+            },
+            {
+              "sig": "pub fn open_window(width: integer, height: integer, title: text) -> Window?",
+              "doc": "Open a window of `width` x `height` pixels titled `title`, drawn through OpenGL: the backend\na shader given as GLSL alone (`shader`) runs on.  Null when no window can open here.\nThe environment variable `GPU_HOST` names another backend to open on instead (`gpu_vulkan`,\n`gpu_metal`), for running a program that carries its shaders for it (`shader_of`)."
+            },
+            {
+              "sig": "pub fn open_window_on(table: i64, width: integer, height: integer, title: text) -> Window?",
+              "doc": "Open a window through the backend whose table is `table` (a backend library's `table()`).\nFor a program that picks its backend itself, and for a test on `gpu_record`, which needs no\ndisplay.  Null when the table is none or the window does not open."
+            },
+            {
+              "sig": "pub fn open_window_native(width: integer, height: integer, title: text) -> Window?",
+              "doc": "Open a window on the backend this machine has (Metal on a Mac, OpenGL or Vulkan elsewhere;\n`gpu_host` says in which order).  Every shader of the program then carries its source for\nthat backend (`shader_of`): a shader given as GLSL alone compiles on OpenGL only."
+            },
+            {
+              "sig": "pub fn open_fullscreen(title: text) -> Window?",
+              "doc": "Open a borderless window covering the screen; read its size with `width()` and `height()`."
+            },
+            {
+              "sig": "pub fn open_fullscreen_native(title: text) -> Window?",
+              "doc": "`open_fullscreen` on the backend this machine has, as `open_window_native`."
+            },
+            {
+              "sig": "pub fn refusals(self: const Window) -> vector<text>",
+              "doc": "What the backend was asked and refused since the window opened, oldest first: a draw with a\ncall missing or out of order.  Empty in a program that draws as this library's calls allow;\nfor a test, and for finding why nothing appears."
+            },
+            {
+              "sig": "pub fn backend(self: const Window) -> text",
+              "doc": "The name of the backend this window draws through, for a message."
+            },
+            {
+              "sig": "pub fn poll(self: Window) -> boolean",
+              "doc": "Take the window's pending input and apply a resize; false once the window was asked to close\n(or was closed).  Call once per frame, then read `events()`."
+            },
+            {
+              "sig": "pub fn events(self: Window) -> vector<Event>",
+              "doc": "What arrived since the previous `events()`, oldest first.  A resize puts the viewport back\nto the whole window."
+            },
+            {
+              "sig": "pub fn key_down(self: const Window, key: integer) -> boolean",
+              "doc": "Whether key `key` (a KEY_* code) is held down, as of the last `poll`."
+            },
+            {
+              "sig": "pub fn mouse_x(self: const Window) -> float",
+              "doc": "The pointer's horizontal position in pixels from the window's top-left corner, as of the last `poll`."
+            },
+            {
+              "sig": "pub fn mouse_y(self: const Window) -> float",
+              "doc": "The pointer's vertical position in pixels from the window's top-left corner, as of the last `poll`."
+            },
+            {
+              "sig": "pub fn mouse_buttons(self: const Window) -> integer",
+              "doc": "The buttons held down: 1 the left, 2 the right, 4 the middle, added up."
+            },
+            {
+              "sig": "pub fn width(self: const Window) -> integer",
+              "doc": "The window's width in pixels."
+            },
+            {
+              "sig": "pub fn height(self: const Window) -> integer",
+              "doc": "The window's height in pixels."
+            },
+            {
+              "sig": "pub fn clear(self: Window, color: i64)",
+              "doc": "Clear what the window draws into to `color` (0xAARRGGBB), and its depth to the far end.\nWhile `GL_SCISSOR_TEST` is on, only inside the scissor."
+            },
+            {
+              "sig": "pub fn swap(self: Window)",
+              "doc": "Show the frame drawn."
+            },
+            {
+              "sig": "pub fn capture(self: Window) -> Canvas",
+              "doc": "The window's frame as it is drawn so far, the top row first.  Read it before `swap`.  A read\nends drawing into a framebuffer: name it again with `render_to` to go on."
+            },
+            {
+              "sig": "pub fn close(self: Window)",
+              "doc": "Close the window now."
+            },
+            {
+              "sig": "pub fn enable(self: Window, cap: integer)",
+              "doc": "Turn a capability on: `GL_DEPTH_TEST`, `GL_BLEND`, `GL_CULL_FACE` or `GL_SCISSOR_TEST`."
+            },
+            {
+              "sig": "pub fn disable(self: Window, cap: integer)",
+              "doc": "And off."
+            },
+            {
+              "sig": "pub fn enabled(self: const Window, cap: integer) -> boolean",
+              "doc": "Whether a capability is on — for code that changes one and hands the window back as it\nfound it."
+            },
+            {
+              "sig": "pub fn blend(self: Window, src: integer, dst: integer)",
+              "doc": "How a blended draw combines with the frame: `w.blend(BLEND_SRC_ALPHA, BLEND_ONE_MINUS_SRC_ALPHA)`."
+            },
+            {
+              "sig": "pub fn cull(self: Window, face: integer)",
+              "doc": "Which faces `GL_CULL_FACE` drops: 0 the back (counter-clockwise is the front), 1 the front."
+            },
+            {
+              "sig": "pub fn depth_write(self: Window, on: boolean)",
+              "doc": "Whether draws write the depth buffer (they still test it while `GL_DEPTH_TEST` is on)."
+            },
+            {
+              "sig": "pub fn viewport(self: Window, x: integer, y: integer, width: integer, height: integer)",
+              "doc": "The rectangle draws map onto, origin bottom-left.  A resize puts it back to the whole window."
+            },
+            {
+              "sig": "pub fn scissor(self: Window, x: integer, y: integer, width: integer, height: integer)",
+              "doc": "The rectangle `GL_SCISSOR_TEST` clips to, origin bottom-left."
+            },
+            {
+              "sig": "pub struct Shader { vertex: text, fragment: text, uniforms: vector<Uniform>, block: gpu::Block, units: vector<integer>, others: vector<gpu::Source>, made: vector<Made> }",
+              "doc": "A GLSL program, and the values its uniforms hold."
+            },
+            {
+              "sig": "pub fn shader(self: Window, vertex: text, fragment: text) -> Shader?",
+              "doc": "Compile and link a GLSL 3.30 program for this window.  Null when a stage does not compile or\nthe program does not link (the driver's log says why, on stderr), and for a uniform this\nlibrary cannot carry (a message names its line)."
+            },
+            {
+              "sig": "pub fn shader_of(self: Window, vertex: text, fragment: text, sources: const vector<gpu::Source>) -> Shader?",
+              "doc": "`shader`, for a program that also runs where GLSL is not read: `sources` holds the same\nshader for each such backend, by the tag its README names (\"spirv\" for Vulkan, \"msl\" for\nMetal).  The GLSL is still what names the uniforms.  A SPIR-V source is written from the\nGLSL by `gpu_vulkan/spirv.py` (its \"as graphics hands them on\" form); the vertex inputs of\nsuch a shader are numbered in the order of the locations it wrote, so a mesh's per-copy\ninputs (`instance_attrib`) are declared at locations in the order of their offsets.  Null,\nwith a message, on a backend none of the sources is for."
+            },
+            {
+              "sig": "pub fn rewritten(vertex: text, fragment: text) -> vector<text>",
+              "doc": "The two stages of a shader as this library hands them to `gpu`: its uniforms in one block,\nits samplers named `tex0`, `tex1`, ….  For the tool that writes a shader's SPIR-V\n(`tools/rewritten.loft`, run by `gpu_vulkan/spirv.py`).  Empty for a shader it cannot carry."
+            },
+            {
+              "sig": "pub fn set_float(self: Shader, name: text, v: float)",
+              "doc": "Set a `float` uniform `name` of this shader; a name the program does not declare is ignored,\nand so is a value that is not the uniform's size."
+            },
+            {
+              "sig": "pub fn set_vec2(self: Shader, name: text, x: float, y: float)",
+              "doc": "Set a `vec2` uniform `name` of this shader; an undeclared or differently sized uniform is ignored."
+            },
+            {
+              "sig": "pub fn set_vec3(self: Shader, name: text, x: float, y: float, z: float)",
+              "doc": "Set a `vec3` uniform `name` of this shader; an undeclared or differently sized uniform is ignored."
+            },
+            {
+              "sig": "pub fn set_vec4(self: Shader, name: text, x: float, y: float, z: float, w: float)",
+              "doc": "Set a `vec4` uniform `name` of this shader; an undeclared or differently sized uniform is ignored."
+            },
+            {
+              "sig": "pub fn set_mat4(self: Shader, name: text, m: const vector<float>)",
+              "doc": "Set a column-major `mat4` uniform `name` from the first 16 floats of `m`; fewer than 16 floats is ignored."
+            },
+            {
+              "sig": "pub fn set_int(self: Shader, name: text, v: integer)",
+              "doc": "Set an `int` uniform.  A sampler takes none: a draw is given its textures."
+            },
+            {
+              "sig": "pub struct GpuMesh { buffer: gpu::Buffer, order: vector<gpu::IndexBuffer>, inputs: vector<integer>, vertices: integer, per_copy: vector<integer> }",
+              "doc": "Vertices on the GPU, `stride` floats each: position (location 0); from 6 floats a normal (1);\nat exactly 8 a texture coordinate (2); from 10 a colour, RGBA (2); from 14 an anchor (3) and a\nbirth time (4)."
+            },
+            {
+              "sig": "pub fn upload(self: Window, data: const vector<single>, stride: integer) -> GpuMesh",
+              "doc": "Upload `data` as a mesh of `len(data) / stride` vertices."
+            },
+            {
+              "sig": "pub fn quad(self: Window) -> GpuMesh",
+              "doc": "Two triangles covering the whole target: a `vec2` position at location 0 and a `vec2` texture\ncoordinate at location 1 — for a post-processing pass, or to show a texture."
+            },
+            {
+              "sig": "pub fn update(self: GpuMesh, data: const vector<single>)",
+              "doc": "Replace the mesh's vertices with `data`, of the stride it was uploaded with."
+            },
+            {
+              "sig": "pub fn indices(self: GpuMesh, w: Window, list: const vector<integer>)",
+              "doc": "Give the mesh a list of vertex numbers, for `draw_indexed`."
+            },
+            {
+              "sig": "pub fn instance_attrib(self: GpuMesh, location: integer, components: integer, offset: integer)",
+              "doc": "Say which per-copy input of a shader reads which floats of an instance record: the input at\n`location` takes `components` floats, `offset` floats into the record.  Declare every input of\nthe record, then draw with `draw_instanced`."
+            },
+            {
+              "sig": "pub struct InstanceBuffer { buffer: gpu::Buffer }",
+              "doc": "Floats read once per drawn copy."
+            },
+            {
+              "sig": "pub fn instances(self: Window, data: const vector<single>) -> InstanceBuffer",
+              "doc": "Upload `data` as per-copy records."
+            },
+            {
+              "sig": "pub fn update(self: InstanceBuffer, data: const vector<single>)",
+              "doc": "Replace the records with `data`."
+            },
+            {
+              "sig": "pub fn draw(self: const GpuMesh, w: Window, shader: Shader, t0: const Texture? = null, t1: const Texture? = null)",
+              "doc": "Draw every vertex of this mesh as triangles with `shader`, into what `w` draws into, with\nthe render state `w` was told.  `t0` and `t1` are the textures the shader's first and second\nsampler read."
+            },
+            {
+              "sig": "pub fn draw_mode(self: const GpuMesh, w: Window, shader: Shader, mode: integer, t0: const Texture? = null, t1: const Texture? = null)",
+              "doc": "The same as `mode`: `DRAW_TRIANGLES`, `DRAW_LINES` or `DRAW_POINTS`."
+            },
+            {
+              "sig": "pub fn draw_indexed(self: const GpuMesh, w: Window, shader: Shader, mode: integer, t0: const Texture? = null, t1: const Texture? = null)",
+              "doc": "Draw through the list `indices` gave."
+            },
+            {
+              "sig": "pub fn draw_instanced( self: const GpuMesh, w: Window, shader: Shader, records: const InstanceBuffer, copies: integer, first: integer = 0, t0: const Texture? = null, t1: const Texture? = null )",
+              "doc": "Draw the mesh `copies` times, each copy reading its record of `records` from float `first` on,\nby the inputs `instance_attrib` declared."
+            },
+            {
+              "sig": "pub struct Texture { t: gpu::Texture }",
+              "doc": "An image on the GPU."
+            },
+            {
+              "sig": "pub fn texture(self: Window, width: integer, height: integer) -> Texture",
+              "doc": "An empty colour texture, sampled between its pixels and clamped at its edges."
+            },
+            {
+              "sig": "pub fn depth_texture(self: Window, width: integer, height: integer) -> Texture",
+              "doc": "An empty depth texture: the depth of a framebuffer, or a shadow map."
+            },
+            {
+              "sig": "pub fn texture_from(self: Window, image: const Canvas) -> Texture",
+              "doc": "A canvas as a colour texture, its top row at texture coordinate 0."
+            },
+            {
+              "sig": "pub fn width(self: const Texture) -> integer",
+              "doc": "The texture's width in pixels."
+            },
+            {
+              "sig": "pub fn height(self: const Texture) -> integer",
+              "doc": "The texture's height in pixels."
+            },
+            {
+              "sig": "pub fn put(self: const Texture, x: integer, y: integer, image: const Canvas)",
+              "doc": "Write `image` into the texture with its top-left at (x, y)."
+            },
+            {
+              "sig": "pub fn filter(self: const Texture, nearest: boolean)",
+              "doc": "Sample the nearest pixel (`true`) or between pixels."
+            },
+            {
+              "sig": "pub fn mipmaps(self: const Texture)",
+              "doc": "Build the smaller copies a shrunk texture is sampled from."
+            },
+            {
+              "sig": "pub struct Framebuffer { target: gpu::Target, into: integer, w: integer, h: integer }",
+              "doc": "Something to draw into other than the window: a colour texture, a colour and a depth\ntexture, or a depth texture alone."
+            },
+            {
+              "sig": "pub fn framebuffer(self: Window, colour: const Texture) -> Framebuffer",
+              "doc": "A framebuffer that draws into `colour`, with no depth."
+            },
+            {
+              "sig": "pub fn framebuffer_with_depth(self: Window, colour: const Texture, depth: const Texture) -> Framebuffer",
+              "doc": "A framebuffer that draws into `colour` and keeps its depth in `depth`, of one size."
+            },
+            {
+              "sig": "pub fn depth_framebuffer(self: Window, depth: const Texture) -> Framebuffer",
+              "doc": "A framebuffer of a depth texture alone: no colour is drawn."
+            },
+            {
+              "sig": "pub fn render_to(self: Window, target: const Framebuffer)",
+              "doc": "Draw into `target` from now on, keeping what it holds, until `render_to_window`, `swap` or\n`capture`.  The viewport stays the one the window was told, or the window's own size."
+            },
+            {
+              "sig": "pub fn render_to_window(self: Window)",
+              "doc": "Draw into the window again."
+            },
+            {
+              "sig": "pub fn load_texture(self: Window, path: text) -> Texture?",
+              "doc": "Load a PNG file as a colour texture (filtered linearly, clamped at its edges), its top row at\ntexture coordinate 0 as a canvas uploads.  Any PNG colour type loads; 16-bit channels keep their\nhigh byte.  A relative path resolves against the program's own directory, as `load_font`'s.\nNull when the file is missing or is not a PNG this decoder reads."
+            },
+            {
+              "sig": "pub fn text_texture(self: Window, font: const Font, content: text, size: float, color: i64) -> Texture",
+              "doc": "`content` drawn with `font` at `size` pixels to the em, in `color`, as a texture: the text with\n2 pixels of transparent margin around it, for `Painter.image`."
+            },
+            {
+              "sig": "pub struct Painter { flat: Shader, tex: Shader, quad: GpuMesh, proj: vector<float> }",
+              "doc": "Shaders and a unit quad for drawing at pixel positions."
+            },
+            {
+              "sig": "pub fn painter(self: Window) -> Painter?",
+              "doc": "A painter for this window, sized to it.  Null when its shaders do not compile."
+            },
+            {
+              "sig": "pub fn resize(self: Painter, width: integer, height: integer)",
+              "doc": "Draw for a target of `width` x `height` pixels from now on — after a `Resize`."
+            },
+            {
+              "sig": "pub fn rect( self: Painter, w: Window, x: float, y: float, wide: float, high: float, r: float, g: float, b: float, a: float )",
+              "doc": "A filled rectangle at (x, y) of `wide` x `high` pixels, channels 0.0-1.0; the alpha blends\nwhere the window has `GL_BLEND` on."
+            },
+            {
+              "sig": "pub fn image(self: Painter, w: Window, t: const Texture, x: float, y: float, wide: float, high: float)",
+              "doc": "A texture stretched over (x, y) of `wide` x `high` pixels; fully transparent texels are not\ndrawn."
+            },
+            {
+              "sig": "pub fn sprite( self: Painter, w: Window, sheet: Sprites, x: float, y: float, wide: float, high: float, index: integer )",
+              "doc": "Sprite `index` of `sheet` over (x, y) of `wide` x `high` pixels."
+            },
+            {
+              "sig": "pub struct Sprites { texture: Texture, shader: Shader, quad: GpuMesh, const cols: integer, const rows: integer }",
+              "doc": "A canvas atlas on the GPU, cut into a grid of `cols` x `rows` sprites; sprite 0 is the top left,\ncounting along the rows."
+            },
+            {
+              "sig": "pub fn sprites(self: Window, atlas: const Canvas, cols: integer, rows: integer) -> Sprites?",
+              "doc": "Upload `atlas` as a sprite sheet of `cols` x `rows` cells.  Null when its shader does not\ncompile."
+            },
+            {
+              "sig": "pub fn draw(self: Sprites, w: Window, mvp: const vector<float>, index: integer)",
+              "doc": "Draw sprite `index` through `mvp`, which maps the unit quad onto the target (16 floats,\ncolumn-major)."
+            },
+            {
+              "sig": "pub struct GroupMeshes { slots: hash<GroupSlot[gk]>, meshes: vector<GpuMesh>, const stride: integer, const mode: integer }",
+              "doc": "A mesh in groups, each re-uploaded on its own: after an edit only the groups whose geometry\nchanged go to the GPU again (`upsert`), every other keeps its buffer.  All groups share one\nvertex layout (`stride` floats) and one draw mode.  Each group records its world XZ bounds."
+            },
+            {
+              "sig": "pub fn group_meshes(stride: integer, mode: integer) -> GroupMeshes",
+              "doc": "An empty set for vertices of `stride` floats, drawn as `mode` (`DRAW_TRIANGLES`, …)."
+            },
+            {
+              "sig": "pub fn upsert( self: GroupMeshes, w: Window, gk: i64, verts: const vector<single>, min_x: single, min_z: single, max_x: single, max_z: single )",
+              "doc": "Upload group `gk`'s vertices — a new group, or new geometry for one already there (its buffer is\nreused).  No vertices empties the group."
+            },
+            {
+              "sig": "pub fn has(self: const GroupMeshes, gk: i64) -> boolean",
+              "doc": "Whether group `gk` has been uploaded."
+            },
+            {
+              "sig": "pub fn count(self: const GroupMeshes) -> integer",
+              "doc": "How many groups the set holds."
+            },
+            {
+              "sig": "pub fn draw_all(self: const GroupMeshes, w: Window, shader: Shader)",
+              "doc": "Draw every group with `shader`."
+            },
+            {
+              "sig": "pub struct Font { units_per_em: integer, ascender: integer, descender: integer, line_gap: integer, advances: vector<integer>, cmap: vector<CmapRange>, kern: hash<KernPair[key]>, data: vector<u8> }",
+              "doc": "A TrueType face.  Obtain one from `load_font`; its fields are the font's own numbers, in font\nunits (`units_per_em` of them to the em)."
+            },
+            {
+              "sig": "pub fn load_font(path: text) -> Font?",
+              "doc": "Read a TrueType font file.  Null when the file is missing or is not a TrueType font.\nA relative path resolves against the program's own directory (`source_dir()`), as\n`gl_load_font` does, so a bundled font travels with the program."
+            },
+            {
+              "sig": "pub fn measure(self: const Font, content: text, size: float) -> float",
+              "doc": "The width of `content` in pixels at `size` pixels to the em: each glyph's advance plus the\nkerning between neighbours, as text drawn at that size lays out."
+            },
+            {
+              "sig": "pub fn ascent(self: const Font, size: float) -> float",
+              "doc": "The distance in pixels from the baseline up to the top of the glyphs at `size` pixels to the\nem.  Text drawn top-anchored at `y` has its baseline at `y + ascent(size)`."
+            },
+            {
+              "sig": "pub fn line_height(self: const Font, size: float) -> integer",
+              "doc": "The distance in pixels from one baseline to the next at `size` pixels to the em: ascent,\ndescent and line gap, rounded up to whole pixels."
+            },
+            {
+              "sig": "pub struct Glyph { xmin: integer, ymin: integer, width: integer, height: integer, advance: single, coverage: vector<u8> }",
+              "doc": "The coverage of one glyph at one size: `width` x `height` bytes 0-255 from its top-left, placed\n`xmin` right of the pen and its bottom `ymin` above the baseline."
+            },
+            {
+              "sig": "pub fn rasterize(self: const Font, c: character, size: float) -> Glyph",
+              "doc": "The coverage of character `c` at `size` pixels to the em."
+            },
+            {
+              "sig": "pub fn rasterize_text(self: const Font, content: text, size: float) -> Glyph",
+              "doc": "`content` as one coverage bitmap, `width` x `height` from its top-left: glyphs on one baseline\n(`ascent` down), each kerned against the one before it — the layout 0.9 drew text with."
+            },
+            {
+              "sig": "pub fn draw_text( self: Canvas, font: const Font, content: text, size: float, x: integer, y: integer, color: i64 )",
+              "doc": "Draw `content` with `font` at `size` pixels to the em, its top-left at (x, y), blending `color`\nby each pixel's coverage."
+            }
+          ],
+          "published": "2026-12-03T20:57:47Z"
         }
       }
     },
@@ -28116,6 +28769,47 @@
             }
           ],
           "published": "2026-11-24T21:02:12Z"
+        },
+        "0.5.7": {
+          "url": "https://github.com/loft-lang/loft-libs-graphics/releases/download/imaging-v0.5.7/imaging-0.5.7.tar.gz",
+          "sha256": "59927072e24a3d3b24e7076215ad4921b2ad145c8510612ef68f9555bebfbed3",
+          "size": 130588,
+          "loft": ">=2026.10.0",
+          "api_compatible_with": "0.4.0",
+          "data_compatible_with": "0.3.0",
+          "subpath": "imaging",
+          "deps": {},
+          "api": [
+            {
+              "sig": "pub struct Pixel { const r: integer limit(0, 255), const g: integer limit(0, 255), const b: integer limit(0, 255), const a: integer limit(0, 255) = 255 }",
+              "doc": "Data per pixel of a PNG image.\nFields r, g, b hold red, green and blue intensity and `a` holds opacity, each\n0–255.  The channels are const, so a pixel is REPLACED (`img.data[i] =\nPixel{…}`), never edited in place, and `limit(0, 255)` is a range rather than a\nclamp — a value outside it stores 0.\n\n**`a` defaults to 255, and the default is load-bearing.** An omitted field takes\nits type's zero, and zero alpha is INVISIBLE — so without the declared default\nevery `Pixel{r, g, b}` ever written would silently become fully transparent\n(loft#914's `omitted-field-zero` in its purest form).  With it, code that\npredates alpha keeps meaning what it meant: opaque.\nExample: @IMG-003 — replacing a pixel, and why the local you read it into is a\nview of its slot rather than a snapshot.\nExample: @IMG-004 — the range is not a clamp: doubling a bright channel stores\n0, so brightening turns the brightest pixels black."
+            },
+            {
+              "sig": "pub fn value(self: Pixel) -> integer",
+              "doc": "Returns the pixel colour as a packed 24-bit integer (0xRRGGBB).\nUse for fast colour comparison or storage.  Alpha is NOT in it — this is the\npre-alpha contract and stays 24-bit, so a comparison written against it keeps\nanswering what it answered.  For opacity read `p.a`, or `rgba()` for the packed\n32-bit form."
+            },
+            {
+              "sig": "pub fn rgba(self: Pixel) -> i64",
+              "doc": "Returns the pixel as a packed 32-bit integer (0xAARRGGBB) — the byte order\n`graphics::Canvas` uses, so a decoded image can be handed to a canvas without a\nper-channel loop at the call site."
+            },
+            {
+              "sig": "pub fn opaque(self: Pixel, cutoff: integer = 128) -> boolean",
+              "doc": "Is this texel opaque enough to count as covered?\n\nA collision proxy, a trim box and a colour key all want the same question, and\nthey want it with a THRESHOLD rather than `a == 255`: antialiased art has a\nfringe of partly-transparent texels that belong to the silhouette.  Default 128\n— half opacity — which is the midpoint of that fringe."
+            },
+            {
+              "sig": "pub struct Image { name: text, width: integer, height: integer, data: vector<Pixel> }",
+              "doc": "Database structure with image data.\nThe actual data is in height rows of width length: `data` is one FLAT vector in\nrow-major order, so the pixel at (x, y) is `data[y * width + x]`, and\n`len(data) == width * height` always holds on an image `png()` handed back.\nExample: @IMG-001 — the addressing rule, and what the null check buys."
+            },
+            {
+              "sig": "pub fn save_png(self: const Image, path: text) -> boolean",
+              "doc": "Write this image to a PNG file. Returns true on success."
+            },
+            {
+              "sig": "pub fn png(self: File, max_pixels: integer = 67108864) -> Image?",
+              "doc": "Decodes a PNG file and returns an Image.\nReturns null when there is nothing to decode — the path does not exist, names\na directory, or holds bytes this decoder cannot read.  So the answer is either\na complete image (`len(data) == width * height`) or null; there is no\nhalf-filled Image to guard against.  Any PNG colour type loads: greyscale and\npalette files are expanded to RGBA, and **alpha is carried** — a file with no\nalpha channel arrives fully opaque (`a == 255`), never transparent.\nUse to load sprite sheets or textures.\nExample: @IMG-001 — the three ways to get null, and the completeness the null\ncheck buys past it.\nExample: @IMG-002 — every colour type arrives as RGBA, and a source without an\nalpha channel is opaque rather than invisible.\nExample: @IMG-006 — a file states its own size, so the decode has a budget."
+            }
+          ],
+          "published": "2026-12-03T20:58:02Z"
         }
       }
     },
@@ -41777,6 +42471,87 @@
             }
           ],
           "published": "2026-11-29T13:10:33Z"
+        },
+        "0.2.5": {
+          "url": "https://github.com/loft-lang/loft-libs-world/releases/download/hex_world-v0.2.5/hex_world-0.2.5.tar.gz",
+          "sha256": "b9a64bb862b29b7a70371b604aad51f3194d3634b9e82e8b490307c77cc3aa10",
+          "size": 21414,
+          "loft": ">=2026.7.2",
+          "api_compatible_with": "0.1.2",
+          "data_compatible_with": "0.1.2",
+          "subpath": "hex_world",
+          "deps": {},
+          "api": [
+            {
+              "sig": "pub struct Cell { c_color: u8, c_height: u8, c_age: u16 }",
+              "doc": "4-byte cell.  c_color uses the u8 typedef (integer limit(0,255)\nsize(1)); c_age uses u16 (size(2)).  Storage packs to exactly 4\nbytes per cell — the projector ships them through the binary\nsurface in chunk-major order.\n\nc_color = 0 means \"empty\" (no crystal, no TTT mark).  Both clients\ntreat 0 as background; non-zero as live content.  It is a SENTINEL, not a\ncolour: a colour-0 cell stores its other fields but is invisible to\ncell_count, neighbour_count, the decay pass and world_save.  Start a palette\nat 1.\nExample: @HXW-005"
+            },
+            {
+              "sig": "pub struct Chunk { ck_cx: integer, ck_cz: integer, ck_cells: vector<Cell> }",
+              "doc": "32x32 grid at chunk coords (ck_cx, ck_cz).  Index into ck_cells:\nhx * 32 + hz where hx, hz ∈ [0, 31].  Same shape as moros_map's\nChunk minus the cy layer (this world is single-layer)."
+            },
+            {
+              "sig": "pub struct World { chunks: vector<Chunk>, tick: integer }",
+              "doc": "Top-level container.  Sparse: only chunks with at least one\nnon-empty cell live in `chunks`; empty chunks are removed by the\ntick loop's GC pass — that pass is the CALLER's.  Nothing in this\nlibrary frees a chunk: `set_cell` says so, `tick_and_decay` empties cells\nwithout touching `chunks`, and the only reclaim it offers is a\n`world_save` / `world_load` round trip, which writes non-empty chunks only.\n`tick` is monotonic per server lifetime.\nExample: @HXW-004"
+            },
+            {
+              "sig": "pub fn chunk_idx_32(v: integer) -> integer",
+              "doc": "floor(v / 32) — handles negative v correctly (C-style `/` rounds\ntoward zero, which silently maps cell (-1, 0) to chunk 0 instead\nof chunk -1).  Use this rather than `v / 32` for any coordinate that\ncan go west or north of the origin, which in a world that grows both\nways is half of them.\nExample: @HXW-003"
+            },
+            {
+              "sig": "pub fn hex_idx_32(v: integer) -> integer",
+              "doc": "v mod 32, always in [0, 31].  `v % 32` is NOT this: it answers a negative\nslot for a negative v, which then indexes nothing.\nExample: @HXW-003"
+            },
+            {
+              "sig": "pub fn cell_empty() -> Cell",
+              "doc": "Default empty cell.  All fields zero; serialises to four 0x00\nbytes on the wire.  Also what `get_cell` answers for a cell that is not\nthere at all — the two are deliberately indistinguishable.\nExample: @HXW-001, @HXW-005"
+            },
+            {
+              "sig": "pub fn build_chunk(cx: integer, cz: integer) -> Chunk",
+              "doc": "Build a 32x32 chunk filled with empty cells at chunk coords\n(cx, cz)."
+            },
+            {
+              "sig": "pub fn world_empty() -> World",
+              "doc": "New empty world, tick 0, no chunks."
+            },
+            {
+              "sig": "pub fn has_chunk(self: World, q: integer, r: integer) -> boolean",
+              "doc": "True iff a chunk exists at the global (q, r).  The only way to distinguish\n\"no chunk here\" from \"chunk here, cell empty\" — `get_cell` answers the same\nthing for both, on purpose.\nExample: @HXW-001"
+            },
+            {
+              "sig": "pub fn ensure_chunk(self: &World, q: integer, r: integer)",
+              "doc": "Ensure a chunk exists at the global (q, r); creates a 32x32 of\nempty cells if absent — 1024 cells per first touch, and never freed again\nby this library.\nExample: @HXW-001, @HXW-004"
+            },
+            {
+              "sig": "pub fn get_cell(self: World, q: integer, r: integer) -> Cell",
+              "doc": "Read the cell at global (q, r).  Returns `cell_empty()` when the\nchunk does not exist (sparse-world convention — empty chunks are\nimplicitly all-empty).  Reading never allocates, so a read sweep over any\nregion is free however wide; ask `has_chunk` if you need the difference.\nExample: @HXW-001"
+            },
+            {
+              "sig": "pub fn set_cell(self: &World, q: integer, r: integer, value: Cell)",
+              "doc": "Write a cell at global (q, r).  Creates the containing chunk on\ndemand; does NOT GC empty chunks (the tick loop's end-of-tick\npass owns that — and it is the caller's loop, not this library's).\nExample: @HXW-001, @HXW-004"
+            },
+            {
+              "sig": "pub fn cell_count(self: World) -> integer",
+              "doc": "Total number of non-empty cells across every chunk.  \"Non-empty\" is\n`c_color != 0`, so this can answer 0 for a world holding heights and ages.\nExample: @HXW-005"
+            },
+            {
+              "sig": "pub fn neighbour_count(self: World, q: integer, r: integer) -> integer",
+              "doc": "Count filled axial-hex neighbours of the cell at global (q, r).\nReturns 0..=6.  Empty centre cell is fine — neighbours are read\nindependently of the centre's state.  AXIAL: the six deltas carry no parity\nterm, so these (q, r) are not the odd-r offset pair `hex_grid` uses, though\nboth are `(integer, integer)` spelled q and r.  \"Filled\" is `c_color != 0`.\nExample: @HXW-002, @HXW-005"
+            },
+            {
+              "sig": "pub fn tick_and_decay(self: &World, base_lifetime: integer, neighbour_lease: integer, decay_window: integer)",
+              "doc": "── Tick + decay ───────────────────────────────────────────────────\n\nOne world step: advances `tick`, ages every non-empty cell by 1,\nthen removes any cell whose `c_age` has crossed\n`effective_lifetime + decay_window` where\n`effective_lifetime = base_lifetime + neighbour_lease *\nfilled_neighbour_count`.  Neighbour counts are computed against\nthe PRE-TICK state — a single tick can remove a connected blob\nof cells, but the cascade (centre losing its neighbour support)\nonly fires on the NEXT tick.  This keeps the simulation\ndeterministic per-step and prevents one-tick complete collapse\nof large clusters."
+            },
+            {
+              "sig": "pub fn world_save(self: World, path: text)",
+              "doc": "Save the world to `path`, replacing whatever was there."
+            },
+            {
+              "sig": "pub fn world_load(self: &World, path: text) -> integer",
+              "doc": "Load the world from `path`.  Mutates `self` in place; pre-existing\ncells in `self` are left untouched unless the snapshot overwrites\nthe same (q, r).  Returns the number of cells loaded.  Returns 0 if\nthe file does not exist, has the wrong magic, or carries an\nunsupported version — never panics."
+            }
+          ],
+          "published": "2026-12-03T20:57:58Z"
         }
       }
     },
@@ -88651,6 +89426,259 @@
             }
           ],
           "published": "2026-11-29T13:11:26Z"
+        },
+        "0.14.3": {
+          "url": "https://github.com/loft-lang/loft-libs-world/releases/download/tile_world-v0.14.3/tile_world-0.14.3.tar.gz",
+          "sha256": "022229c3437dc14350e2c47eecb1a69d418a900b024c46e07f815fbf994513a5",
+          "size": 31742,
+          "loft": ">=2026.10.0",
+          "api_compatible_with": "0.14.0",
+          "data_compatible_with": "0.14.0",
+          "subpath": "tile_world",
+          "deps": {},
+          "api": [
+            {
+              "sig": "pub struct World { chunks: hash<Chunk[cx, cy, z]>, stacks: hash<Stack[x, y, z]>, terrains: hash<TerrainKind[kd]>, objects: hash<ThingKind[kd]>, edges: hash<EdgeKind[kd]>, grounds: hash<Ground[gz]>, changes: integer, marks: hash<Mark[bx, by, bz]>, layer_marks: hash<LayerMark[lz]>, kinds_at: integer }",
+              "doc": "The world: its chunks, its stacks, the kinds the game declared, and what changed when."
+            },
+            {
+              "sig": "pub fn world() -> World",
+              "doc": "An empty world: every cell void, no kinds declared, no changes counted."
+            },
+            {
+              "sig": "pub fn changes(w: const World) -> integer",
+              "doc": "How many changes the world has had (the header's § Changes): remembered, it tells whether\nanything changed since."
+            },
+            {
+              "sig": "pub fn changed_since(w: const World, x0: integer, y0: integer, x1: integer, y1: integer, z0: integer, z1: integer, since: integer) -> boolean",
+              "doc": "Has anything in cells x0 ..= x1, y0 ..= y1 on layers z0 ..= z1 changed after this world counted\n`since` (a `changes(w)` remembered from the same world)?  Answers false at once when\n`w.changes <= since` — callers swapping worlds reset `since = 0` or check `changes(w) < since`\nfirst.  Told by blocks of 8 x 8 cells: a change in a block the box overlaps counts, though it\nwas outside the box.  A layer's ground set, or a kind declared, after `since` changes every\ncell it reaches: yes."
+            },
+            {
+              "sig": "pub fn terrain_kind(w: World, kind: integer, walk: boolean, opaque: boolean, light: boolean = false, glyph: text = \"?\")",
+              "doc": "Declare terrain kind `kind` (1..15): whether it can be walked on, whether it stops sight\nand light, whether it gives light (a lava floor, a window), and its glyph in `view`."
+            },
+            {
+              "sig": "pub fn thing_kind(w: World, thing: integer, height: integer, blocks: boolean, opaque: boolean = false, light: boolean = false, glyph: text = \"?\")",
+              "doc": "Declare thing `thing`: how many height steps it adds to its stack, whether it blocks a cell\nfor walking (`passable`, `shortest_path`), whether it stops sight and light, whether it\ngives light (a torch), and its glyph in `view`."
+            },
+            {
+              "sig": "pub fn edge_kind(w: World, kind: integer, walk: boolean, opaque: boolean, glyph: text = \"|\")",
+              "doc": "Declare edge kind `kind` (1..255): whether it can be walked across (an open doorway) and\nwhether it stops sight and light (a wall, a closed door; not a fence or a window), and its\nglyph."
+            },
+            {
+              "sig": "pub fn walkable_kind(w: const World, kind: integer) -> boolean",
+              "doc": "Can terrain kind `kind` be walked on: as declared; void and an undeclared kind cannot."
+            },
+            {
+              "sig": "pub fn thing_height(w: const World, thing: integer) -> integer",
+              "doc": "How many height steps thing `thing` adds: as declared, 1 for an undeclared thing."
+            },
+            {
+              "sig": "pub fn chunk_of(v: integer) -> integer",
+              "doc": "floor(v / 32): the chunk a coordinate is in, west and north of the origin included."
+            },
+            {
+              "sig": "pub fn inside(v: integer) -> integer",
+              "doc": "v mod 32 in [0, 31]: the coordinate inside its chunk."
+            },
+            {
+              "sig": "pub fn chunk_count(w: const World) -> integer",
+              "doc": "How many chunks the world holds — the measure of its memory, 2 KB each."
+            },
+            {
+              "sig": "pub fn layers(w: const World) -> vector<integer>",
+              "doc": "The layers that hold any terrain, lowest first — what saving the world walks."
+            },
+            {
+              "sig": "pub fn chunks(w: const World, z: integer) -> vector<(integer, integer)>",
+              "doc": "The chunks layer z holds, as (cx, cy), in reading order (row by row, west to east) — each\none 32x32 cells from (cx * 32, cy * 32)."
+            },
+            {
+              "sig": "pub fn stacks(w: const World) -> vector<(integer, integer, integer)>",
+              "doc": "Every cell that holds things, as (x, y, z): layer by layer, lowest first, each in reading\norder."
+            },
+            {
+              "sig": "pub fn set_terrain(w: World, x: integer, y: integer, z: integer, kind: integer, tile: integer = 0)",
+              "doc": "Set a cell's terrain: a kind (0..15) and, for the picture, a tile number (0..4095).  VOID\nmakes the cell void even on a layer with a ground — a pit, a hole; `clear` unsets it."
+            },
+            {
+              "sig": "pub fn clear(w: World, x: integer, y: integer, z: integer)",
+              "doc": "Make a cell unset again: it reads as its layer's ground, or as void."
+            },
+            {
+              "sig": "pub fn is_set(w: const World, x: integer, y: integer, z: integer) -> boolean",
+              "doc": "Was this cell set (to anything, void included), rather than read from the ground?"
+            },
+            {
+              "sig": "pub fn set_ground(w: World, z: integer, kind: integer, tile: integer = 0)",
+              "doc": "Give layer z a ground: every cell of it nobody set reads as terrain `kind` with picture\n`tile` — open land that costs no memory.  Kind VOID takes the ground away."
+            },
+            {
+              "sig": "pub fn ground_layers(w: const World) -> vector<integer>",
+              "doc": "The layers that have a ground, lowest first — with `layers`, what saving a world walks."
+            },
+            {
+              "sig": "pub fn ground(w: const World, z: integer) -> integer",
+              "doc": "Layer z's ground kind, VOID when it has none."
+            },
+            {
+              "sig": "pub fn ground_tile(w: const World, z: integer) -> integer",
+              "doc": "Layer z's ground tile, 0 when it has none."
+            },
+            {
+              "sig": "pub fn fill(w: World, x0: integer, y0: integer, x1: integer, y1: integer, z: integer, kind: integer, tile: integer = 0)",
+              "doc": "Set a rectangle of terrain, corners included."
+            },
+            {
+              "sig": "pub fn terrain(w: const World, x: integer, y: integer, z: integer) -> integer",
+              "doc": "A cell's terrain kind: what it was set to, or its layer's ground when it was not."
+            },
+            {
+              "sig": "pub fn tile(w: const World, x: integer, y: integer, z: integer) -> integer",
+              "doc": "A cell's tile number, its picture: what it was set to, or its layer's ground tile."
+            },
+            {
+              "sig": "pub fn set_edge(w: World, x: integer, y: integer, z: integer, side: integer, kind: integer)",
+              "doc": "Put edge kind `kind` (1..255) on `side` (NORTH, EAST, SOUTH, WEST) of cell (x, y, z); 0\ntakes the edge away.  The east edge of a cell is its east neighbour's west edge, and the\nsame edge: setting one sets both."
+            },
+            {
+              "sig": "pub fn edge(w: const World, x: integer, y: integer, z: integer, side: integer) -> integer",
+              "doc": "The edge kind on `side` of cell (x, y, z), 0 for none."
+            },
+            {
+              "sig": "pub fn crossable(w: const World, x: integer, y: integer, z: integer, dx: integer, dy: integer) -> boolean",
+              "doc": "Can a walker step from (x, y, z) by (dx, dy) — one of the four directions — across the edge\nbetween: no edge, or one declared walkable.  Whether the cell it lands on can be stood on is\n`passable`'s question."
+            },
+            {
+              "sig": "pub fn see_through(w: const World, x: integer, y: integer, z: integer, dx: integer, dy: integer) -> boolean",
+              "doc": "Do sight and light pass from (x, y, z) by (dx, dy) across the edge between."
+            },
+            {
+              "sig": "pub fn set_rise(w: World, x: integer, y: integer, z: integer, steps: integer)",
+              "doc": "Give cell (x, y, z) a rise of `steps` (0..15): its own height, under whatever stands on it.\nA hillside is cells rising one step at a time, so a walker that steps up one at a time walks\nup it."
+            },
+            {
+              "sig": "pub fn rise(w: const World, x: integer, y: integer, z: integer) -> integer",
+              "doc": "A cell's rise in steps, 0 for a flat one."
+            },
+            {
+              "sig": "pub fn set_slant(w: World, x: integer, y: integer, z: integer, toward: integer)",
+              "doc": "Give cell (x, y, z) a slant: a 45-degree face looking `toward` (`NORTH_EAST`, `SOUTH_EAST`,\n`SOUTH_WEST`, `NORTH_WEST`; 0 takes it away), so the game draws its kind filling only the half\naway from that corner — a rock face or a wall running at 45 degrees.  A picture only: walking,\nsight, light and standing on it read the cell as its kind, whole.  Kept when the terrain\nchanges, like the edges and the rise."
+            },
+            {
+              "sig": "pub fn slant(w: const World, x: integer, y: integer, z: integer) -> integer",
+              "doc": "Which way cell (x, y, z)'s slant looks, 0 for a whole cell."
+            },
+            {
+              "sig": "pub fn set_ceiling(w: World, x: integer, y: integer, z: integer, steps: integer)",
+              "doc": "Lower the ceiling over cell (x, y, z) to `steps` (0..15) below the floor of the layer above: 0,\nthe default, is that floor's underside.  A ceiling's slope is its neighbours' differences, as a\nfloor's is its rise's.  Kept for a renderer that draws ceilings; no routine here reads it — a\ncell under the open sky has no ceiling, whatever this holds.  Kept when the terrain changes, like\nthe edges, the rise and the slant."
+            },
+            {
+              "sig": "pub fn ceiling(w: const World, x: integer, y: integer, z: integer) -> integer",
+              "doc": "How many steps the ceiling over cell (x, y, z) hangs below the floor of the layer above, 0 for\nnone."
+            },
+            {
+              "sig": "pub fn block(w: const World, x0: integer, y0: integer, x1: integer, y1: integer, z: integer) -> vector<integer>",
+              "doc": "What each cell of x0 ..= x1, y0 ..= y1 on layer z holds, row by row, two numbers a cell: first\nits terrain kind (bits 0..3, as `terrain` reads it), rise (4..7), slant (8..10), ceiling\n(11..14), and bit 15 when things lie on it; then its north edge (bits 0..7) and west edge\n(8..15).  Two numbers, not one: under `#width 32` an integer holds 31 bits.  Read once for the\nbox — the cell's chunk and its stack looked up once each — where asking `terrain`, `rise`,\n`edge` and the rest of each cell asks for its chunk again every time: what a renderer reading a\nbox of cells (a mesh's halo, a tile of faces) wants."
+            },
+            {
+              "sig": "pub fn open_sky(w: const World, x: integer, y: integer, z: integer) -> boolean",
+              "doc": "Is (x, y, z) under the open sky: nothing set on the layer above it."
+            },
+            {
+              "sig": "pub fn place(w: World, x: integer, y: integer, z: integer, thing: integer)",
+              "doc": "Put a thing on top of a cell's stack."
+            },
+            {
+              "sig": "pub fn take(w: World, x: integer, y: integer, z: integer) -> integer",
+              "doc": "Take the top thing off a cell's stack and answer it; 0 when the cell has none.  The stack\ngoes when it empties."
+            },
+            {
+              "sig": "pub fn things(w: const World, x: integer, y: integer, z: integer) -> vector<integer>",
+              "doc": "The things on a cell, bottom first."
+            },
+            {
+              "sig": "pub fn top(w: const World, x: integer, y: integer, z: integer) -> integer",
+              "doc": "The top thing on a cell, 0 when there is none."
+            },
+            {
+              "sig": "pub fn height(w: const World, x: integer, y: integer, z: integer) -> integer",
+              "doc": "The height of a cell in steps: its rise and the declared heights of the things on it."
+            },
+            {
+              "sig": "pub fn passable(w: const World, x: integer, y: integer, z: integer) -> boolean",
+              "doc": "Can a cell be walked into: walkable terrain and nothing on it that blocks."
+            },
+            {
+              "sig": "pub fn opaque(w: const World, x: integer, y: integer, z: integer) -> boolean",
+              "doc": "Does a cell stop sight and light: opaque terrain, or an opaque thing on it.  An\nundeclared terrain kind (not void) is opaque."
+            },
+            {
+              "sig": "pub fn lit(w: const World, x: integer, y: integer, z: integer, daylight: boolean = true) -> boolean",
+              "doc": "Does a cell give light: under the open sky (by day: `daylight`, the default), lit terrain, or a\nlit thing on it.  A void cell gives none."
+            },
+            {
+              "sig": "pub fn shortest_path(w: const World, x0: integer, y0: integer, x1: integer, y1: integer, z: integer, limit: integer = 64) -> vector<(integer, integer)>",
+              "doc": "The shortest walk from (x0, y0) to (x1, y1) on layer z, in steps to the four neighbours over\n`passable` cells and `crossable` edges: the cells passed through, the goal last, the start left out.  Empty when\nthe goal cannot be reached within `limit` steps (or is the start).  The goal itself need\nnot be passable, so a path can lead up to a thing to act on.\nExample: @TLW-001"
+            },
+            {
+              "sig": "pub fn line_of_sight(w: const World, x0: integer, y0: integer, x1: integer, y1: integer, z: integer) -> boolean",
+              "doc": "Can (x1, y1) be seen from (x0, y0) on layer z: no opaque cell on the straight line between\nthem (Bresenham's), and no opaque edge it crosses.  The two ends themselves do not count, so a wall is seen, and an eye\nin a doorway sees out."
+            },
+            {
+              "sig": "pub fn shades(w: const World, x0: integer, y0: integer, x1: integer, y1: integer, z: integer, lights: const vector<(integer, integer)> = [], start: const vector<integer> = [], daylight: boolean = true) -> vector<integer>",
+              "doc": "How dark each cell of x0..=x1, y0..=y1 on layer z is, row by row: 0 at a light, one\nshade darker for each step from the nearest one, up to `DARKEST`, never black.  A light is\na `lit` cell or one of `lights` (cells the game says give light now: what a figure carries,\na torch).  A light of `lights` starts at its shade in `start` (0, the default, is full; a\ndimmer light — a torch burning down — reaches less far), the k-th entry for the k-th light.\nLight spreads over every cell but an opaque one, which is lit but passes no light on unless\nit is itself a light, and never across an opaque edge.  A light up to `DARKEST` cells outside the rectangle counts.\n`daylight` false: the open sky is no light — night, when only what gives light of itself (a\nlamp, a lit terrain) and `lights` light the world."
+            },
+            {
+              "sig": "pub fn reach(w: const World, x: integer, y: integer, z: integer, start: integer = 0) -> vector<integer>",
+              "doc": "The shades one light gives alone, as `shades` spreads it, over the square of DARKEST cells\nround it on layer z, row by row (2 * DARKEST + 1 a side, its corner at (x - DARKEST,\ny - DARKEST)): `start` at the light, one darker a step, DARKEST where it does not reach.  What\na GPU lights a torch by, apart from the others (the scene contract's torches): `shades` with\nthese lights is, cell by cell, the brightest of `shades` without them and each light's reach,\nbut where a light stands on an opaque cell another light reaches more brightly than it starts\n— there `shades` passes that light on, a light's reach does not."
+            },
+            {
+              "sig": "pub fn view(w: const World, x0: integer, y0: integer, x1: integer, y1: integer, z: integer, marks: const vector<(integer, integer, text)> = []) -> text",
+              "doc": "A layer as text, one line per row: each cell's top thing's glyph, or its terrain's, or a\nspace for void.  `marks` puts a glyph of the game's at a cell (a figure): (x, y, glyph)."
+            },
+            {
+              "sig": "pub fn region(w: const World, x: integer, y: integer, z: integer, limit: integer) -> vector<(integer, integer)>",
+              "doc": "The cells of layer z connected to (x, y) that hold the same terrain as it — the same kind\nand tile, set or read from the ground — four ways, never across an edge between two cells:\nwhat a fill paints.  Nearest first (breadth first), (x, y) itself first, and at most `limit`\nof them, because a layer's ground has no end: a region exactly `limit` long may go on."
+            },
+            {
+              "sig": "pub fn copy(w: const World, x0: integer, y0: integer, x1: integer, y1: integer, z0: integer, z1: integer) -> World",
+              "doc": "A stamp: the cells of the box x0..=x1, y0..=y1 on layers z0..=z1, corners included — terrain\nas set (an unset cell stays unset), rise, slant, ceiling, the north and west edges each cell holds, and\nthe stacks — moved so the corner (x0, y0, z0) is (0, 0, 0).  The kinds come along: the stamp is\na world of its own, to `paste` back or keep."
+            },
+            {
+              "sig": "pub fn paste(w: World, from: const World, x: integer, y: integer, z: integer)",
+              "doc": "Write stamp `from` (a `copy`) into `w` with its (0, 0, 0) at (x, y, z).  Each cell the stamp\nholds anything at replaces the cell there: its terrain when the stamp set it, its rise, slant,\nceiling and north and west edges, and its stack (none when the stamp's cell has none).  A cell the\nstamp holds nothing at leaves `w` as it was.\nExample: @TLW-002"
+            },
+            {
+              "sig": "pub fn stamp_box(s: const World) -> (integer, integer, integer, integer)",
+              "doc": "The box of a stamp: the cells it set or put things on, over every layer, as (x0, y0, x1, y1),\ncorners included.  A cell that only holds an edge, a rise, a slant or a ceiling is not counted:\na part's size is its cells'.  An empty stamp's box is the single cell (0, 0)."
+            },
+            {
+              "sig": "pub fn stamp_size(s: const World, turn: integer) -> (integer, integer)",
+              "doc": "The size of a stamp's box, (width, height), once turned `turn` quarters."
+            },
+            {
+              "sig": "pub fn stamp_spot(x0: integer, y0: integer, x1: integer, y1: integer, turn: integer, flip: boolean, x: integer, y: integer) -> (integer, integer)",
+              "doc": "Where cell (x, y) of a stamp whose box is (x0, y0, x1, y1) lands, counted from the turned box's\nnorth-west corner: mirrored east to west first (`flip`), then turned clockwise `turn` quarters.\nFor what a game keeps beside its world — a figure on a cell, a lock on a door — to go where its\ncell goes.  A cell outside the box lands outside the turned box, as far."
+            },
+            {
+              "sig": "pub fn turned_side(side: integer, turn: integer, flip: boolean) -> integer",
+              "doc": "The side (NORTH, EAST, SOUTH, WEST) `side` becomes: mirrored east to west, then turned clockwise."
+            },
+            {
+              "sig": "pub fn turned_slant(way: integer, turn: integer, flip: boolean) -> integer",
+              "doc": "The way a slant looks (NORTH_EAST .. NORTH_WEST, 0 for none) once mirrored and turned."
+            },
+            {
+              "sig": "pub fn turned(s: const World, turn: integer, flip: boolean = false) -> World",
+              "doc": "Stamp `s` mirrored east to west (`flip`) and then turned clockwise `turn` quarters, as a stamp:\nits box's north-west corner at (0, 0), its layers as they were.  Every cell goes where\n`stamp_spot` says, with its terrain, rise, ceiling and stack; its slant looks the turned way;\nits edges are on their turned sides.  Turned four times, or mirrored twice, it is the stamp\nagain (moved so its box begins at (0, 0))."
+            },
+            {
+              "sig": "pub fn lay(w: World, from: const World, x: integer, y: integer, z: integer)",
+              "doc": "Lay stamp `from` on `w` with its (0, 0, 0) at (x, y, z): only what the stamp holds is written.\n- a cell it SET (to anything, void included) replaces the cell there: its terrain, rise,\nslant and ceiling, and its stack (none when the stamp's cell has none);\n- a cell it left UNSET leaves `w`'s cell as it is, so the stamp takes the shape of what it is\nlaid on;\n- an edge it holds is written; an edge it does not hold is left alone, so a stamp adds and\nchanges edges and never removes one;\n- things on a cell it left unset still replace the stack there.\n`paste` is the other rule: there every cell the stamp holds anything at is replaced whole, its\nedges with it.\nExample: @TLW-002"
+            }
+          ],
+          "published": "2026-12-03T20:58:11Z"
         }
       }
     },
@@ -91316,6 +92344,113 @@
             }
           ],
           "published": "2026-11-20T19:09:00Z"
+        },
+        "0.6.3": {
+          "url": "https://github.com/loft-lang/loft-libs-graphics/releases/download/scene3d-v0.6.3/scene3d-0.6.3.tar.gz",
+          "sha256": "296dff0728ebba87bb9d73c1c1eea299b6857d95fce862ea518c07a5d66d8be0",
+          "size": 40306,
+          "loft": ">=2026.10.0",
+          "api_compatible_with": "0.6.1",
+          "data_compatible_with": "0.6.1",
+          "subpath": "scene3d",
+          "deps": {
+            "gpu": ">=0.4.1"
+          },
+          "api": [
+            {
+              "sig": "pub struct Scene { into: integer, sky: i64, land: gpu::Pipeline, values: gpu::Block, atlas: gpu::Texture, lights: gpu::Texture, torch_map: gpu::Texture, reach_atlas: gpu::Texture, torch_ids: vector<integer>, reaches: vector<vector<single>>, glows: vector<float>, colours: vector<float>, pictures: integer, slots: hash<Slot[key]>, faces: vector<vector<single>>, buffers: vector<gpu::Buffer>, counts: vector<integer>, walls: vector<vector<integer>>, solids: vector<vector<float>>, bounds: vector<vector<float>>, hidden: vector<integer>, actors: vector<single>, keep: integer, cards: gpu::Buffer, card_count: integer, over: gpu::Pipeline, over_quad: gpu::Buffer, over_picture: gpu::Texture, over_on: boolean, backdrop: gpu::Texture?, back_quad: gpu::Buffer?, free: boolean, view: vector<float>, eye: vector<float>, right_x: float, right_z: float, cam_x: integer, cam_y: integer, width: integer, height: integer }",
+              "doc": "A scene on a device: its pictures, its tiles, the cells' light, this frame's actors and the\ncamera."
+            },
+            {
+              "sig": "pub fn new_scene(dev: const gpu::Device, into: integer, sky: i64) -> Scene?",
+              "doc": "A scene for passes into `into` (`gpu::INTO_WINDOW`, `gpu::INTO_COLOUR_DEPTH` for a target\nwith depth), `sky` (0xAARRGGBB) where nothing is, on a screen the size of the device's\nwindow.  Null on a device whose backend this library has no shader source for."
+            },
+            {
+              "sig": "pub fn resize(self: Scene, width: integer, height: integer)",
+              "doc": "The screen's size: what the fixed camera shows (a cell `WIDE` of these across) and the\noverlay is laid out on.  In a window of another size the screen is drawn as large as fits,\nin its own shape, in the middle, with black beside it: a view made for 800 x 480 fills a\nwhole-screen window so, showing what it showed.  A pass into a target (`draw_into`) covers\nthe whole target."
+            },
+            {
+              "sig": "pub fn placed(self: const Scene, wide: integer, high: integer) -> (integer, integer, integer, integer)",
+              "doc": "Where the screen lies in a window `wide` x `high`: its left, its bottom, its width and its\nheight in the window's pixels."
+            },
+            {
+              "sig": "pub fn screen_point(self: const Scene, wide: integer, high: integer, x: integer, y: integer) -> (integer, integer)",
+              "doc": "The screen's pixel under the window's pixel (x, y), both from the top-left: where a pointer\nis on the screen.  It lies outside 0 .. width, 0 .. height when the pointer is beside it."
+            },
+            {
+              "sig": "pub fn add_picture(self: Scene, texels: const vector<i32>) -> integer",
+              "doc": "A picture, 16 x 16 RGB565 texels row by row (NONE where it is clear): its number, for a\nface or an actor; -1 when the texels are too few or the scene holds no more."
+            },
+            {
+              "sig": "pub fn set_tile(self: Scene, dev: const gpu::Device, key: integer, d: const vector<single>)",
+              "doc": "Tile `key`'s faces, in place of the ones it had (none: it is empty).  Faces follow one\nanother in `d`: the picture, the group it is hidden with (-1: none), its corners n, where\nits light comes from (the cell x, y, its layer, and a factor; layer NO_LIGHT: its corners'\nown), then n times x, y, z, u, v, light — u and v 0 .. 1 over the picture, light 0 .. 1."
+            },
+            {
+              "sig": "pub fn drop_tile(self: Scene, key: integer)",
+              "doc": "Tile `key` gone."
+            },
+            {
+              "sig": "pub fn tiles(self: const Scene) -> integer",
+              "doc": "How many tiles hold faces now."
+            },
+            {
+              "sig": "pub fn set_light(self: Scene, d: const vector<single>)",
+              "doc": "The light of cells as data: `d` is the layer, the box's corner (x0, y0), its width and\nheight, then each cell's light (0 .. 1) row by row.  The faces lit from those cells are lit\nby it from the next frame; no face is given again."
+            },
+            {
+              "sig": "pub fn offers_torches(self: const Scene) -> boolean",
+              "doc": "Whether this implementation lights torches of their own: it does.  One that does not is\ngiven the cells' light with the torches in it."
+            },
+            {
+              "sig": "pub fn set_torch_reach(self: Scene, d: const vector<single>) -> boolean",
+              "doc": "A torch's reach: `d` is its id, the layer, the box's corner (x0, y0), its width and height\n(15 cells at most each way), then the light it gives each cell of the box (0 .. 1) row by\nrow, 0 where it does not reach.  Given when the torch is new, has moved, or burns\notherwise; walls stop it where the reach says so.  False, and nothing kept, when the box is\ntoo large or the scene holds its 64 torches already."
+            },
+            {
+              "sig": "pub fn drop_torch(self: Scene, id: integer)",
+              "doc": "Torch `id` gone: its light with it."
+            },
+            {
+              "sig": "pub fn set_torches(self: Scene, d: const vector<single>)",
+              "doc": "This frame's torches, nine numbers each in `d`: its id, its place (x, y, z as a face's\ncorners), the shade\nit starts at, its glow (0 .. 1: how brightly it burns now, a flicker eased), and its colour\n(red, green, blue, 0 .. 1).  A torch whose reach was given and that is not named burns\ndark this frame; one named with no reach given is not drawn.  A flicker is these numbers\nalone: nothing else is given again."
+            },
+            {
+              "sig": "pub fn torches(self: const Scene) -> integer",
+              "doc": "How many torches' reaches the scene holds."
+            },
+            {
+              "sig": "pub fn set_actors(self: Scene, d: const vector<single>, keep_seen: integer)",
+              "doc": "This frame's actors, eleven numbers each in `d`: an id, the picture, the bottom middle\n(x, y, z) of the picture as it stands unturned, its size in cells, its light, how far it is\nturned (degrees clockwise as the camera sees it), the point of the picture it turns about\n(u, v: 0 .. 1 across and down) and whether it is mirrored (1) or not (0).  A card stands\nupright and faces the camera: for the fixed camera in the plane it looks at, for the free\none turned about its foot so its width lies across the view.  The actor `keep_seen` is never\nhidden: the wall groups between the camera and its card are cut away, and shown again when\nthey no longer are (-1: none)."
+            },
+            {
+              "sig": "pub fn hidden_groups(self: const Scene) -> vector<integer>",
+              "doc": "The groups hidden now: the walls cut away between the camera and the actor never hidden."
+            },
+            {
+              "sig": "pub fn set_overlay(self: Scene, dev: const gpu::Device, px: const vector<i32>, w: integer, h: integer, scale: integer)",
+              "doc": "A picture over everything — the status line, talk bubbles — `w` x `h` RGB565 values row by\nrow, NONE where it is clear, each drawn `scale` x `scale` from the screen's top-left.  One\nwith too few values takes it away."
+            },
+            {
+              "sig": "pub fn offers_free_camera(self: const Scene) -> boolean",
+              "doc": "Whether this implementation offers a free camera: it does.  One on a CPU offers the fixed\ncamera only, so a view asks before it chooses."
+            },
+            {
+              "sig": "pub fn free_camera(self: Scene, eye: (float, float, float), at: (float, float, float), field: float)",
+              "doc": "The free camera: an eye, a point looked at, and a field of view in degrees, in perspective.\nThe cards turn to face it, and the walls between the eye and the actor never hidden are cut\naway, whichever of the camera and the actors is given first."
+            },
+            {
+              "sig": "pub fn fixed_camera(self: Scene, px: integer, py: integer)",
+              "doc": "The fixed camera, from the south: the screen's top-left at world pixel (px, py), where cell\n(x, z) on layer y lies at (x * WIDE, z * DEEP - y * TALL)."
+            },
+            {
+              "sig": "pub fn draw(self: Scene, dev: gpu::Device)",
+              "doc": "Draw the scene into the window: a pass of its own, cleared to the sky.  Where the window\nis not the screen's size (`resize`), the screen is drawn as large as fits in the middle of\nit and the rest is black."
+            },
+            {
+              "sig": "pub fn draw_into(self: Scene, dev: gpu::Device, target: const gpu::Target)",
+              "doc": "Draw the scene into `target` (made for the kind the scene was made for)."
+            }
+          ],
+          "published": "2026-12-03T20:58:07Z"
         }
       }
     },
