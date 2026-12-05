@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-05T11:09:21Z",
+  "updated": "2026-12-05T11:57:37Z",
   "packages": {
     "cbor": {
       "description": "Signable canonical CBOR (RFC 8949), pure loft — canonical map-key ordering, full decode, byte-identical encode->decode->encode, native == wasm.",
@@ -30088,7 +30088,7 @@
       }
     },
     "glb": {
-      "description": "glTF 2.0 binary (.glb) writer — exports Mesh / Scene as a glb file readable by Blender, three.js, gltf-validator.  Standalone (pure-loft, no GPU).",
+      "description": "glTF 2.0 binary (.glb) reader and writer — exports Mesh / Scene as a glb file readable by Blender, three.js, gltf-validator, and reads a glb back into them.  Standalone (pure-loft, no GPU).",
       "homepage": "https://github.com/loft-lang/loft-libs-assets/tree/main/glb",
       "categories": [
         "graphics",
@@ -30291,6 +30291,69 @@
             }
           ],
           "published": "2026-11-29T13:08:08Z"
+        },
+        "0.1.10": {
+          "url": "https://github.com/loft-lang/loft-libs-assets/releases/download/glb-v0.1.10/glb-0.1.10.tar.gz",
+          "sha256": "2ef80cde9105f4a724b96e19c0a291b2c544149bfbddf0282b35933f23ff099f",
+          "size": 63750,
+          "loft": ">=2026.12.0",
+          "api_compatible_with": "0.1.0",
+          "data_compatible_with": "0.1.0",
+          "subpath": "glb",
+          "deps": {
+            "mesh3d": ">=0.1.4"
+          },
+          "api": [
+            {
+              "sig": "pub fn save_glb(m: Mesh, path: text)",
+              "doc": "Export a Mesh as a GLB 2.0 file.\nThe output file will contain POSITION, NORMAL, and TEXCOORD_0 vertex attributes\nplus triangle indices.  Readable by Blender, three.js, gltf-validator.\nExample: @GLB-001\nExample: @GLB-003\nExample: @GLB-004"
+            },
+            {
+              "sig": "pub fn save_scene_glb(sc: Scene, path: text)",
+              "doc": "Export a Scene as a GLB 2.0 file.\nAll meshes are packed into one BIN chunk; materials use pbrMetallicRoughness.\nExample: @GLB-002"
+            },
+            {
+              "sig": "pub struct GlbScene { scene: Scene, why: text }",
+              "doc": "What `load_scene_glb` read: the scene, or why it could not.  `why` is \"\" when the\nfile was read; otherwise the scene is empty and `why` names the first fault."
+            },
+            {
+              "sig": "pub struct GlbMesh { mesh: Mesh, why: text }",
+              "doc": "What `load_glb` read: every mesh of the file in one, or why it could not."
+            },
+            {
+              "sig": "pub fn load_scene_glb(path: text) -> GlbScene",
+              "doc": "The scene in the glb file at `path`: its meshes, materials and the nodes that draw\nthem, each at its world transform.  `why` says what stopped the read, \"\" when\nnothing did; cameras, lights, skins and animations are not read (see the header).\nExample: @GLB-010"
+            },
+            {
+              "sig": "pub fn load_glb(path: text) -> GlbMesh",
+              "doc": "The glb file at `path` as one mesh: every node's mesh moved to where the node\nstands, its normals turned with it — what a game draws a model with when it needs\nno parts of it apart.  A node that mirrors (a negative determinant) has its\ntriangles' corners swapped, so they still face out.  `why` as `load_scene_glb`'s.\nExample: @GLB-011"
+            },
+            {
+              "sig": "pub struct GlbTurn { joint: text, axis: Vec3, degrees: float }",
+              "doc": "A turn of one joint for `pose_glb`: the node named `joint` turned `degrees` about\n`axis`, a direction in the scene's axes (glTF's: +y up, a figure facing +z), through\nthe place the joint has in the pose so far — anticlockwise looking down the axis\ntowards it, as the right-hand rule turns.  The nodes under it turn with it; two turns\nof one joint are made in the order given."
+            },
+            {
+              "sig": "pub struct GlbRig { name: text, nodes: vector<GlbRigNode>, order: vector<integer>, skins: vector<GlbSkin>, pieces: vector<GlbPiece>, first: vector<integer>, end: vector<integer>, why: text }",
+              "doc": "What `load_rig_glb` read: the file's node tree, its skins and its meshes, or why it\ncould not (`why` as `load_scene_glb`'s; \"\" when the file was read)."
+            },
+            {
+              "sig": "pub fn load_rig_glb(path: text) -> GlbRig",
+              "doc": "The skinned figure in the glb file at `path`, to pose with `pose_glb`: its nodes with\ntheir own transforms and their parents, its skins (each joint's inverse bind matrix,\nthe identity when the file gives none), and each triangle primitive with the four\njoints and weights of each vertex.  A file without skins reads too, and poses as\n`load_glb` reads it.\nExample: @GLB-012"
+            },
+            {
+              "sig": "pub struct GlbPlace { at: Vec3, why: text }",
+              "doc": "Where a joint of a posed rig stands: `at`, in the scene's axes, or `why` it cannot be\ntold (as `pose_glb`'s, or a joint the rig does not have)."
+            },
+            {
+              "sig": "pub fn joint_glb(rig: const GlbRig, turns: const vector<GlbTurn>, joint: text) -> GlbPlace",
+              "doc": "Where the node named `joint` stands in the pose `turns` make — for placing a posed\nfigure by one of its joints (a seat under the hips, a hand on a rail).\nExample: @GLB-012"
+            },
+            {
+              "sig": "pub fn pose_glb(rig: const GlbRig, turns: const vector<GlbTurn>) -> GlbMesh",
+              "doc": "The figure of `rig` in the pose `turns` make, as one mesh in the scene's axes — what\n`load_glb` answers for the file, with the joints turned.  With no turns it is the pose\nthe file stands in.  A skinned vertex goes where its joints take it, each by its\nweight; an unskinned node's mesh goes where the node is.  `why` names a turn of a\njoint the rig does not have, or one with no axis, and is `rig.why` for a rig that did\nnot read.\nExample: @GLB-012"
+            }
+          ],
+          "published": "2026-12-05T11:57:37Z"
         }
       }
     },
