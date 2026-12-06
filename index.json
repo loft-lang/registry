@@ -60229,7 +60229,9 @@
       "categories": [
         "geometry"
       ],
-      "yanked": [],
+      "yanked": [
+        "0.1.12"
+      ],
       "versions": {
         "0.1.0": {
           "url": "https://github.com/loft-lang/loft-libs-world/releases/download/hex_roof-v0.1.0/hex_roof-0.1.0.tar.gz",
@@ -61299,7 +61301,9 @@
       "categories": [
         "geometry"
       ],
-      "yanked": [],
+      "yanked": [
+        "0.1.12"
+      ],
       "versions": {
         "0.1.0": {
           "url": "https://github.com/loft-lang/loft-libs-world/releases/download/hex_draw-v0.1.0/hex_draw-0.1.0.tar.gz",
@@ -94942,7 +94946,9 @@
         "geometry",
         "world"
       ],
-      "yanked": [],
+      "yanked": [
+        "0.1.6"
+      ],
       "versions": {
         "0.1.1": {
           "url": "https://github.com/loft-lang/loft-libs-world/releases/download/hex_ground-v0.1.1/hex_ground-0.1.1.tar.gz",
