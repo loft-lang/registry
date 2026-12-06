@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-06T01:47:56Z",
+  "updated": "2026-12-06T07:33:56Z",
   "packages": {
     "cbor": {
       "description": "Signable canonical CBOR (RFC 8949), pure loft — canonical map-key ordering, full decode, byte-identical encode->decode->encode, native == wasm.",
@@ -54463,6 +54463,106 @@
             }
           ],
           "published": "2026-11-29T13:10:29Z"
+        },
+        "0.1.10": {
+          "url": "https://github.com/loft-lang/loft-libs-world/releases/download/hex_way-v0.1.10/hex_way-0.1.10.tar.gz",
+          "sha256": "197e048aec3416b7dc9214330e2f361ae7ae35753037ca4004e6067f38c7157d",
+          "size": 24568,
+          "loft": ">=2026.7.2",
+          "api_compatible_with": "0.1.0",
+          "data_compatible_with": "0.1.0",
+          "subpath": "hex_way",
+          "deps": {
+            "hex_field": ">=0.1.11",
+            "hex_edge": ">=0.2.10"
+          },
+          "api": [
+            {
+              "sig": "pub struct Track { tk_kind: vector<integer>, tk_p: vector<float>, tk_n: integer }",
+              "doc": "A track: straights and arcs (`WAY_STRAIGHT`, `WAY_ARC`) in order, six numbers per segment.\n`track_new` makes an empty one."
+            },
+            {
+              "sig": "pub fn track_new() -> Track",
+              "doc": "An empty track.  Append straights and arcs in order; the track IS the sequence, and\nsegment index is the only identity a caller needs."
+            },
+            {
+              "sig": "pub fn track_straight(t: Track, x0: float, y0: float, x1: float, y1: float)",
+              "doc": "Append a straight from one point to another."
+            },
+            {
+              "sig": "pub fn track_arc(t: Track, cx: float, cy: float, r: float, a0: float, a1: float)",
+              "doc": "Append an arc: centre, radius and the angles it runs between.  Arcs and straights are\nmeasured and sampled through the same routines, so a mixed track needs no special case."
+            },
+            {
+              "sig": "pub fn seg_len(t: const Track, i: integer) -> float",
+              "doc": "One segment's length.  The unit `track_len` sums and the unit a position along the track\nis measured in."
+            },
+            {
+              "sig": "pub fn track_len(t: Track) -> float",
+              "doc": "The whole track's length, for pacing a mover or normalising a position to 0..1."
+            },
+            {
+              "sig": "pub fn seg_point(t: const Track, i: integer, s: float) -> (float, float)",
+              "doc": "Point at arc-length `s` along segment i."
+            },
+            {
+              "sig": "pub fn seg_tangent(t: Track, i: integer, s: float) -> (float, float)",
+              "doc": "The direction of travel a distance `s` into segment `i` — what a mover faces, and what a\ncarriage or a camera is aligned to."
+            },
+            {
+              "sig": "pub fn seg_curvature(t: Track, i: integer) -> float",
+              "doc": "Signed curvature: + turning left (centre on the left of travel), - turning right.\n\nThe same left-positive convention `track_offset` uses, which is why the two are checked\nagainst each other: on a turn signed positive, the positive offset is the INSIDE rail.\n\nExample: @HXY-001"
+            },
+            {
+              "sig": "pub fn offset_legal(t: Track, d: float) -> boolean",
+              "doc": "I-CURV — an offset degenerates when |d| >= R.  This IS the minimum curve radius, and\nit falls out of the geometry rather than being a tuning constant.\n\n|d|, not d, because a way has BOTH rails: the outer one is never in trouble and the\ninner one collapses at the tightest turn anywhere on the track.  So the question is\n\"may this WAY be this wide\", and past the answer `track_offset` still returns a Track —\none whose inner arc has a NEGATIVE length and is no longer equidistant.\n\nExample: @HXY-003"
+            },
+            {
+              "sig": "pub fn track_offset(t: Track, d: float) -> Track",
+              "doc": "The parallel track at distance d (left normal positive).  For straights and arcs the\noffset is again a straight / a concentric arc, so equidistance is EXACT here — the\nonly cost anywhere is flattening, err ~ c^2/(8R).\n\nEQUIDISTANCE DOES NOT PICK A SIDE.  A left offset of a counter-clockwise turn moves\nTOWARDS the centre, so its radius SHRINKS by d; only a right offset grows.  Reading the\nsweep direction the other way up would put every arc on the far side of the way from\nits straights — still exactly d from the centreline, still passing an equidistance\ngate, and no longer JOINED.  The number that sees it is the gap at a joint.\n\nExample: @HXY-001"
+            },
+            {
+              "sig": "pub fn seg_distance(t: const Track, i: integer, px: float, py: float) -> float",
+              "doc": "Distance from a point to the centreline (min over segments)."
+            },
+            {
+              "sig": "pub fn track_distance(t: const Track, px: float, py: float) -> float",
+              "doc": "How far a point lies from the track.  The test for \"am I on the road\", and the reason the\nper-segment distance is kept cheap."
+            },
+            {
+              "sig": "pub fn way_surfaces(t: Track, sf: Surfaces) -> integer",
+              "doc": "Register this track's segments as surfaces; returns the id of the FIRST one (ids are\ncontiguous, so segment i has id first+i).\n\nExample: @HXY-004"
+            },
+            {
+              "sig": "pub fn nearest_seg(t: Track, px: float, py: float) -> integer",
+              "doc": "Which segment of the track is nearest this point?  Nearest wins, ties to the lower\nindex — deterministic and order-free, the same rule `cut_arb` applies to surfaces."
+            },
+            {
+              "sig": "pub fn way_mark(t: Track, halfwidth: float, s: HexSet)",
+              "doc": "MARK ONLY — phase 1 of the two-phase build.\n\nMarking cells and cutting edges must NOT be interleaved per part. If each\npart cuts its own boundary as it lands, a later part can turn an already-blocked edge\ninto an interior one — and that stale edge is never cleared, so the result depends on\nwhich part ran first. Mark every part, THEN cut once.\n\nA cell is marked on its CENTRE, so the footprint quantises and `halfwidth` does not\nsurvive the trip: between two rings of centres, every width gives the same cells.\n\nExample: @HXY-002\nExample: @HXY-004"
+            },
+            {
+              "sig": "pub fn cut_arb(s: HexSet, e: EdgeSet, sf: Surfaces, nsurf: integer, mat: integer)",
+              "doc": "CUT ONCE — phase 2. For each boundary edge of the FINAL footprint, pick the nearest\nsurface among ALL registered ones (ties to the lower id). Order-independent by\nconstruction: it never looks at what was stamped when, only at the finished cells.\n\nExample: @HXY-004"
+            },
+            {
+              "sig": "pub fn way_stamp(t: Track, halfwidth: float, s: HexSet, e: EdgeSet, first_surf: integer, mat: integer)",
+              "doc": "Mark the way's footprint into `s`, cut its boundary into `e`, and tag every blocked\nedge with the surface of the NEAREST segment.  One walk, one source of truth.\n\nFor ONE way.  Calling it once per part of a multi-part way is the interleaving the\nphase-1 note above forbids — same cells, walls left standing inside the finished\nfootprint, and their owner decided by the stamping order.\n\nExample: @HXY-004"
+            },
+            {
+              "sig": "pub fn seg_param(t: Track, i: integer, px: float, py: float) -> float",
+              "doc": "Arc length from the start of segment i to the point on it nearest (px,py).\n\nExample: @HXY-005"
+            },
+            {
+              "sig": "pub fn way_param(t: Track, px: float, py: float) -> float",
+              "doc": "Arc length from the START OF THE WAY to the point on it nearest (px,py).  This is the\nmilepost: the parameter stations, signals, steps and mileage markers are all stated in.\n\nExample: @HXY-005"
+            },
+            {
+              "sig": "pub fn way_steps(t: Track, s: HexSet, f: Heights, rise: float, tread: float)",
+              "doc": "A STAIRCASE: every `tread` of travel along the way raises the ground by `rise`.\n\nThe same routine is a terraced hillside, or a ramp at rise = 0.  What makes it a good\ntest of the whole model is that the tread is quantised by the CELL ROWS, and the row\nspacing depends on the direction of travel (the 24-direction tiers) — so a tread that\nis clean along one heading skips whole steps along another, which shows up as a DOUBLE\nRISER between adjacent cells.  That is a real defect (a trip hazard), and it is what\nsets the minimum tread per direction.\n\nThe number: a flight's shortest safe tread is the spacing of its own cells along the\nway — sqrt(3) = 1.732 down a row, 1.5 down a column.  There is no tread that is fine\nenough for every heading.\n\nExample: @HXY-006"
+            }
+          ],
+          "published": "2026-12-06T07:33:56Z"
         }
       }
     },
@@ -60220,6 +60320,151 @@
             }
           ],
           "published": "2026-11-29T13:09:57Z"
+        },
+        "0.1.9": {
+          "url": "https://github.com/loft-lang/loft-libs-world/releases/download/hex_place-v0.1.9/hex_place-0.1.9.tar.gz",
+          "sha256": "d4544c8d4314133aa0d081189169b4bf8d02371183a679ee319b89c3da58b9dc",
+          "size": 57324,
+          "loft": ">=2026.10.0",
+          "api_compatible_with": "0.1.0",
+          "data_compatible_with": "0.1.0",
+          "subpath": "hex_place",
+          "deps": {
+            "hex_field": ">=0.1.11",
+            "hex_form": ">=0.1.8",
+            "hex_draw": ">=0.1.9"
+          },
+          "api": [
+            {
+              "sig": "pub struct Turned { tn_cells: HexSet, tn_pk: integer, tn_pm: integer, tn_steps: integer, tn_sx: float, tn_sy: float }",
+              "doc": "A structure turned: its cells (a new set round the pivot), the pivot's centre in doubled\ncoordinates, the steps turned (0..11), and how far an odd step moved the structure — its\noffset in world units, taken after its own 30 degrees and before the remaining 60-degree\nsteps.  Zero for an even number of steps."
+            },
+            {
+              "sig": "pub fn cells_turn(cells: HexSet, pq: integer, pr: integer, steps: integer, way: integer = TURN_BY_WALLS) -> Turned",
+              "doc": "@FR-HT-Pivot, @FR-HT-Turn60, @FR-HT-Drawing: whole 30-degree steps about a cell; 60-degree steps cell for cell\n`cells` turned by `steps` x 30 degrees anticlockwise about cell (pq, pr)."
+            },
+            {
+              "sig": "pub fn turned_point(t: const Turned, x: float, y: float) -> (float, float)",
+              "doc": "Where the point (x, y) of the drawn structure lands in the turn `t`: turned about the pivot,\nand moved by the offset an odd step moved the structure by.  For anything placed on a\nstructure that turns with it.  A few multiplications: the turn itself is not done again."
+            },
+            {
+              "sig": "pub fn cells_middle(cells: HexSet) -> (integer, integer)",
+              "doc": "The structure's cell nearest its middle (the mean of its centres): a pivot to turn it about\nwhen none is given."
+            },
+            {
+              "sig": "pub struct Marked { mk_cells: HexSet, mk_marks: EdgeSet }",
+              "doc": "A structure with the doors and windows marked on its edges."
+            },
+            {
+              "sig": "pub fn marked_turn(d: Marked, pq: integer, pr: integer, steps: integer, way: integer = TURN_BY_WALLS, hint: integer = -1, sz: OpeningSizes = opening_sizes_default()) -> Marked",
+              "doc": "@FR-HO-Turn60, @FR-HO-Turn30: the openings carried through a turn\nThe structure turned `steps` x 30 degrees about cell (pq, pr), its doors and windows with it.\n`hint` (a heading, -1 for none) is the drawn structure's, asked only when its cells show no\ndirection.  The walls are solved once for the drawing and once for the turned structure,\nhowever many openings there are."
+            },
+            {
+              "sig": "pub struct StencilTurn { tu_stencil: Stencil, tu_turn: Turned, tu_rooms: integer, tu_lost: integer }",
+              "doc": "A stencil turned: the stencil, the turn (for `turned_point`), how many rooms its inner walls\nmake, and how many marked edges bounded no room and were not carried (0 for an even step, which\ncarries every edge)."
+            },
+            {
+              "sig": "pub fn stencil_turn(st: Stencil, steps: integer, sz: OpeningSizes = opening_sizes_default()) -> StencilTurn",
+              "doc": "@FR-HT-Pivot, @FR-HT-Turn60, @FR-HT-Turn30: a stencil turned whole\nStencil `st` turned `steps` x 30 degrees anticlockwise about its own cell (0, 0), with all it\ncarries.  An even step is `hex_field::stencil_rotate`, exact.  An odd step is one step of 30\ndegrees — the cells by their drawn walls, the outer walls with their materials and openings,\nthe inner walls as the straight boundaries of its rooms, what each cell holds read from the\ndrawing — and then the 60-degree steps that remain, exact.  `sz` is the width a door and a\nwindow keep.  The window of the result is fitted to its cells."
+            },
+            {
+              "sig": "pub fn field_union(a: HexSet, b: HexSet) -> HexSet",
+              "doc": "The union footprint of two stencils sharing `a`'s chunk — a fresh HexSet, `a ∪ b`."
+            },
+            {
+              "sig": "pub fn combine_cut(a: HexSet, ma: integer, b: HexSet, mb: integer, e: EdgeSet) -> integer",
+              "doc": "Combine two same-level stencils: union the footprints, cut the boundary of the union ONCE, and\ntag each boundary edge with the material of the source stencil its bordering cell came from.\nOrder-free by construction (reads the finished union + source map, never stamp order); the shared\ninterior edge is never cut, so adjacent stencils fuse.  Returns the number of edges cut.\n\nThe tie-break is INTRINSIC, not positional: a cell in BOTH stencils (an overlap) takes the LOWER\nmaterial id, so `combine_cut(a,b) == combine_cut(b,a)` for overlapping stencils too, not only\ndisjoint ones — otherwise \"order-free\" would quietly hold only for the adjacency case gated here.\n(crawler's full `cut_arb` breaks the same tie by nearest SURFACE then lower id; with no surfaces\nin play the lower id is the whole rule.  Overlap itself is a separate, ungated A8 axis.)\n\nExample: @HXP-001\nExample: @HXP-002"
+            },
+            {
+              "sig": "pub fn combine_cut_level(a: HexSet, la: integer, ma: integer, b: HexSet, lb: integer, mb: integer, at: integer, e: EdgeSet) -> integer",
+              "doc": "Combine two stencils **as seen at level `at`**: only those whose own level matches take part, and\nthe survivors are then cut exactly as `combine_cut` does.  Two stencils on different levels can\ntherefore never fuse, never arbitrate and never contend — at either level, one of them simply is\nnot there.  Returns the number of edges cut at this level.\n\nExample: @HXP-003"
+            },
+            {
+              "sig": "pub fn kappa_at_level(a: HexSet, la: integer, b: HexSet, lb: integer, at: integer, q: integer, r: integer) -> integer",
+              "doc": "The contention degree at one cell, counted **per level**: how many of the two stencils claim it\n*at level `at`*.  This is `κ` (`X53`) made level-aware — two stencils that overlap in `(q,r)` but\nsit on different sheets give `κ = 1` at each level, never `κ = 2` at either.\n\nExample: @HXP-003"
+            },
+            {
+              "sig": "pub fn shared_marked(a: HexSet, b: HexSet, e: EdgeSet) -> integer",
+              "doc": "How many marked edges separate an `a`-cell from a `b`-cell — the \"shared wall\" run.  Zero after\n`combine_cut` (the seam fuses); non-zero after a per-body overlay (a spurious seam wall).  This\nis the measurable form of \"who owns the shared edge?\": nobody, if the parts were combined right.\n\nExample: @HXP-001"
+            },
+            {
+              "sig": "pub struct Pose { ps_cs: float, ps_sn: float, ps_tx: float, ps_ty: float }",
+              "doc": "A pose: a rotation (given as its cos/sin, so a Pythagorean angle can be represented EXACTLY) then\na translation.  Stored as cos/sin rather than θ so a gate can build a rational rotation and check\nthe float pipeline against an exact integer oracle."
+            },
+            {
+              "sig": "pub fn pose_new(cs: float, sn: float, tx: float, ty: float) -> Pose",
+              "doc": "A placement: a rotation given as cos/sin and a translation.  Storing the pair rather than\nan angle keeps `pose_fwd` and `pose_inv` exact inverses with no trig at use time."
+            },
+            {
+              "sig": "pub fn pose_inv_x(p: Pose, wx: float, wy: float) -> float",
+              "doc": "world → local.  THE sole float step (with `pose_fwd_*`).  A cross-frame query calls this once and\nthen tests in the body's own exact frame."
+            },
+            {
+              "sig": "pub fn pose_inv_y(p: Pose, wx: float, wy: float) -> float",
+              "doc": "A world point's y in the pose's frame — the companion of `pose_inv_x`."
+            },
+            {
+              "sig": "pub fn pose_fwd_x(p: Pose, lx: float, ly: float) -> float",
+              "doc": "local → world."
+            },
+            {
+              "sig": "pub fn pose_fwd_y(p: Pose, lx: float, ly: float) -> float",
+              "doc": "A local point's y in the world — the companion of `pose_fwd_x`, and the inverse of\n`pose_inv_y`."
+            },
+            {
+              "sig": "pub fn pose_residual(p: Pose, wx: float, wy: float) -> float",
+              "doc": "The round-trip residual |p(p⁻¹(W)) − W|∞ at one world point — the transform's numerical error,\nwhich is what `ε_seam` bounds.  Exactly 0 in exact arithmetic; ~machine ε in float.\n\nAT ONE WORLD POINT is the load-bearing half: this is a jagged, deterministic function of the\npoint, not a constant.  Near the frame origin it commonly reads exactly 0, and reading it there\nand adopting that as ε_seam is the mistake the number exists to prevent.\n\nExample: @HXP-005"
+            },
+            {
+              "sig": "pub fn disk_hit(p: Pose, cx: float, cy: float, rr: float, wx: float, wy: float) -> boolean",
+              "doc": "Is world point (wx,wy) inside the disk body posed by `p`?  The body is a disk of squared-radius\n`rr` about its LOCAL centre (cx,cy) — a posed tower (its radius is a shell, `X49`).  Routes through\nthe transform, then the exact local test |l − c|² ≤ rr.  This is the general body test in\nminiature: transform once, then decide in the body's own frame."
+            },
+            {
+              "sig": "pub fn arb_solid(a_solid: boolean, b_solid: boolean) -> boolean",
+              "doc": "The fail-safe verdict at a point claimed by two frames: solid if EITHER is solid.  Order-free\n(symmetric) and conservative — a gap only where both agree it is a gap.\n\nExample: @HXP-006"
+            },
+            {
+              "sig": "pub fn arb_owner(a_solid: boolean, a_id: integer, b_solid: boolean, b_id: integer) -> integer",
+              "doc": "Which frame OWNS a contested point — its material/surface wins.  The lowest id among the frames\nclaiming *solid* (a total order on frames), or -1 if none is solid.  Intrinsic, so it does not\ndepend on the order the frames are visited.\n\nExample: @HXP-006"
+            },
+            {
+              "sig": "pub fn seat_height(cells: HexSet, terr: Heights, policy: integer) -> float",
+              "doc": "The height to seat at, under `policy`.  A pure read of the terrain under the footprint.\n\nExample: @HXP-004"
+            },
+            {
+              "sig": "pub fn seat_residual(cells: HexSet, terr: Heights, z: float) -> float",
+              "doc": "THE RESIDUAL, and it is returned rather than swallowed (`G5`): the largest gap between the seat\nheight and the ground under any footprint cell.  Zero on flat ground; on a slope it is the\ncut-and-fill the placement owes, and the editor must show it.\n\nExample: @HXP-004"
+            },
+            {
+              "sig": "pub fn seat_write(cells: HexSet, terr: Heights, z: float) -> integer",
+              "doc": "SEAT THE STENCIL: write the seat height into the `height` slot for every footprint cell.  Cells\nand edges are untouched — that is the whole point, and it is what keeps `rebuild` exact.  Returns\nthe number of cells whose height was written.\n\nExample: @HXP-004"
+            },
+            {
+              "sig": "pub fn seat_blend(cells: HexSet, terr: Heights, z: float, blend: float, step: float) -> float",
+              "doc": "@FR-HG-Seat: a structure's footprint level, the ground round it blended back\nSeat `cells` at height `z` on `terr`, the ground round them blended from `z` back to its own\nheight over `blend` from the footprint's edge.  Answers the lowest the ground was under the\nfootprint (`z` itself for an empty footprint, where nothing is written)."
+            },
+            {
+              "sig": "pub struct StencilLegend { sl_cells: text, sl_labels: vector<integer>, sl_edges: text, sl_mats: vector<integer> }",
+              "doc": "What the characters mean: `sl_cells`' i-th character is a cell of label `sl_labels[i]`,\n`sl_edges`' i-th an edge of material `sl_mats[i]` (several characters may give one material,\nso a wall can be drawn `|`, `/` and `\\`; written back, a material is its first character)."
+            },
+            {
+              "sig": "pub struct StencilRead { sr_stencil: Stencil, sr_errors: vector<text> }",
+              "doc": "A stencil read from text, and what could not be read (none: all of it was)."
+            },
+            {
+              "sig": "pub struct StencilRows { sw_rows: vector<text>, sw_line: integer, sw_col: integer }",
+              "doc": "A stencil as text: its lines, top first, and the position (line, column) of cell (0, 0)."
+            },
+            {
+              "sig": "pub fn stencil_read(rows: const vector<text>, lg: const StencilLegend, line: integer, col: integer) -> StencilRead",
+              "doc": "Read a stencil from its text: `rows` top line first, the character at line `line`, column\n`col` (both from 0) being cell (0, 0).  The stencil has labels and edges; its window is its\ncells' with room for the marks round them."
+            },
+            {
+              "sig": "pub fn stencil_rows(st: Stencil, lg: const StencilLegend) -> StencilRows",
+              "doc": "A stencil's text: its cells by their labels, and every mark on an edge of one of its cells.  A\nlabel or a material the legend has no character for is written `?`, which does not read back."
+            }
+          ],
+          "published": "2026-12-06T07:33:51Z"
         }
       }
     },
