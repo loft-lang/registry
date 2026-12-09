@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T14:20:36Z",
+  "updated": "2026-12-09T14:21:03Z",
   "packages": {
     "cbor": {
       "description": "Signable canonical CBOR (RFC 8949), pure loft — canonical map-key ordering, full decode, byte-identical encode->decode->encode, native == wasm.",
@@ -97046,6 +97046,40 @@
             }
           ],
           "published": "2026-12-07T01:57:38Z"
+        },
+        "0.1.3": {
+          "url": "https://github.com/loft-lang/loft-libs-graphics/releases/download/gpu_host-v0.1.3/gpu_host-0.1.3.tar.gz",
+          "sha256": "2980244718b6234f974a78aaa0d24e7574b87e0760e23ae9189c99534e4a9058",
+          "size": 9131,
+          "loft": ">=2026.12.20261207",
+          "api_compatible_with": "0.1.1",
+          "data_compatible_with": "0.1.3",
+          "subpath": "gpu_host",
+          "deps": {
+            "gpu": ">=0.6.0",
+            "gpu_gl": ">=0.3.8",
+            "gpu_metal": ">=0.2.5",
+            "gpu_vulkan": ">=0.2.6"
+          },
+          "api": [
+            {
+              "sig": "pub fn backends() -> vector<text>",
+              "doc": "The names of the backends this machine has a table for, in the order they are asked.  One\nthat is listed may still open no window: its stack is looked for when a device opens."
+            },
+            {
+              "sig": "pub fn open(width: integer, height: integer, title: text) -> gpu::Device?",
+              "doc": "Open a window of `width` x `height` pixels on the first backend that has one to give.  Null\nwhen none does: the machine has no GPU this library knows, or no display."
+            },
+            {
+              "sig": "pub fn open_fullscreen(title: text) -> gpu::Device?",
+              "doc": "Open a window over the whole screen, as `gpu::open_fullscreen` does, on the first backend\nthat has one to give."
+            },
+            {
+              "sig": "pub fn open_on(backend: text, width: integer, height: integer, title: text) -> gpu::Device?",
+              "doc": "Open a window on the backend named `backend` alone (a name `backends()` lists).  For a test\nor a measurement that compares two backends; a game calls `open`."
+            }
+          ],
+          "published": "2026-12-09T14:21:03Z"
         }
       }
     },
