@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-10T11:38:16Z",
+  "updated": "2026-12-10T11:39:42Z",
   "packages": {
     "cbor": {
       "description": "Signable canonical CBOR (RFC 8949), pure loft — canonical map-key ordering, full decode, byte-identical encode->decode->encode, native == wasm.",
@@ -28998,6 +28998,344 @@
             }
           ],
           "published": "2026-12-09T14:22:55Z"
+        },
+        "0.16.2": {
+          "url": "https://github.com/loft-lang/loft-libs-graphics/releases/download/graphics-v0.16.2/graphics-0.16.2.tar.gz",
+          "sha256": "3676ed656299bc834d886ae45ec76ef09ea619473abf874200ae53ff752582b1",
+          "size": 150485,
+          "loft": ">=2026.12.20261207",
+          "api_compatible_with": "0.16.0",
+          "data_compatible_with": "0.16.0",
+          "subpath": "graphics",
+          "deps": {
+            "mesh3d": ">=0.1.1",
+            "glb": ">=0.1.1",
+            "imaging": ">=0.6.0",
+            "gpu": ">=0.6.0",
+            "gpu_gl": ">=0.3.9",
+            "gpu_host": ">=0.1.3",
+            "gpu_paint": ">=0.2.4",
+            "canvas": ">=0.1.0"
+          },
+          "api": [
+            {
+              "sig": "pub enum Event { KeyDown { pub key: integer, pub mods: integer, pub repeat: boolean }, KeyUp { pub key: integer, pub mods: integer }, Text { pub content: text }, MouseDown { pub button: integer, pub x: float, pub y: float }, MouseUp { pub button: integer, pub x: float, pub y: float }, MouseMove { pub x: float, pub y: float }, Wheel { pub delta: integer, pub x: float, pub y: float }, TouchBegin { pub id: integer, pub x: float, pub y: float }, TouchMove { pub id: integer, pub x: float, pub y: float }, TouchEnd { pub id: integer, pub x: float, pub y: float }, Resize { pub width: integer, pub height: integer } }",
+              "doc": "A window's `events()` answers what arrived since its last poll as a vector of `Event`s, oldest\nfirst.  Each variant carries its own fields, so nothing is latched and nothing is read through\na separate accessor: `match ev { KeyDown { key, mods, repeat } => …, Text { content } => … }`.\n`key` is a KEY_* code (ASCII lower-cased for a character key), `mods` a MOD_* bitmask,\n`button` 1 = left, 2 = right, 4 = middle, `delta` positive scrolls up, positions are pixels\nfrom the window's top-left corner."
+            },
+            {
+              "sig": "pub struct Window { dev: gpu::Device, wipe_quad: vector<gpu::Buffer>, wipes: vector<Wipe>, kits: vector<Kit>, passes: integer, open_pass: integer, refused: vector<text> }",
+              "doc": "An open window.  `close` ends it early; otherwise it closes when its owner dies."
+            },
+            {
+              "sig": "pub fn open_window(width: integer, height: integer, title: text) -> Window?",
+              "doc": "Open a window of `width` x `height` pixels titled `title`, drawn through OpenGL: the backend\na shader given as GLSL alone (`shader`) runs on.  Null when no window can open here.\nThe environment variable `GPU_HOST` names another backend to open on instead (`gpu_vulkan`,\n`gpu_metal`), for running a program that carries its shaders for it (`shader_of`)."
+            },
+            {
+              "sig": "pub fn open_window_on(table: i64, width: integer, height: integer, title: text) -> Window?",
+              "doc": "Open a window through the backend whose table is `table` (a backend library's `table()`).\nFor a program that picks its backend itself, and for a test on `gpu_record`, which needs no\ndisplay.  Null when the table is none or the window does not open."
+            },
+            {
+              "sig": "pub fn open_window_native(width: integer, height: integer, title: text) -> Window?",
+              "doc": "Open a window on the backend this machine has (Metal on a Mac, OpenGL or Vulkan elsewhere;\n`gpu_host` says in which order).  Every shader of the program then carries its source for\nthat backend (`shader_of`): a shader given as GLSL alone compiles on OpenGL only."
+            },
+            {
+              "sig": "pub fn open_fullscreen(title: text) -> Window?",
+              "doc": "Open a borderless window covering the screen; read its size with `width()` and `height()`."
+            },
+            {
+              "sig": "pub fn open_fullscreen_native(title: text) -> Window?",
+              "doc": "`open_fullscreen` on the backend this machine has, as `open_window_native`."
+            },
+            {
+              "sig": "pub fn refusals(self: const Window) -> vector<text>",
+              "doc": "What the backend was asked and refused since the window opened, oldest first: a draw with a\ncall missing or out of order.  Empty in a program that draws as this library's calls allow;\nfor a test, and for finding why nothing appears."
+            },
+            {
+              "sig": "pub fn backend(self: const Window) -> text",
+              "doc": "The name of the backend this window draws through, for a message."
+            },
+            {
+              "sig": "pub fn poll(self: Window) -> boolean",
+              "doc": "Take the window's pending input and apply a resize; false once the window was asked to close\n(or was closed).  Call once per frame, then read `events()`."
+            },
+            {
+              "sig": "pub fn events(self: Window) -> vector<Event>",
+              "doc": "What arrived since the previous `events()`, oldest first.  A resize puts the viewport back\nto the whole window."
+            },
+            {
+              "sig": "pub fn key_down(self: const Window, key: integer) -> boolean",
+              "doc": "Whether key `key` (a KEY_* code) is held down, as of the last `poll`."
+            },
+            {
+              "sig": "pub fn mouse_x(self: const Window) -> float",
+              "doc": "The pointer's horizontal position in pixels from the window's top-left corner, as of the last `poll`."
+            },
+            {
+              "sig": "pub fn mouse_y(self: const Window) -> float",
+              "doc": "The pointer's vertical position in pixels from the window's top-left corner, as of the last `poll`."
+            },
+            {
+              "sig": "pub fn mouse_buttons(self: const Window) -> integer",
+              "doc": "The buttons held down: 1 the left, 2 the right, 4 the middle, added up."
+            },
+            {
+              "sig": "pub fn width(self: const Window) -> integer",
+              "doc": "The window's width in pixels."
+            },
+            {
+              "sig": "pub fn height(self: const Window) -> integer",
+              "doc": "The window's height in pixels."
+            },
+            {
+              "sig": "pub fn clear(self: Window, color: u32)",
+              "doc": "Clear the whole window to `color` (0xAARRGGBB) and the far depth: a pass of its own, which\nends at once.  A pass still open ends first."
+            },
+            {
+              "sig": "pub fn capture(self: Window) -> Canvas",
+              "doc": "The window's frame as it is drawn so far, the top row first: read it once the passes ended,\nbefore `present`."
+            },
+            {
+              "sig": "pub fn close(self: Window)",
+              "doc": "Close the window now."
+            },
+            {
+              "sig": "pub struct Shader { vertex: text, fragment: text, uniforms: vector<Uniform>, block: gpu::Block, others: vector<gpu::Source>, made: vector<Made> }",
+              "doc": "A compiled GLSL program and where each named uniform went."
+            },
+            {
+              "sig": "pub fn shader(self: Window, vertex: text, fragment: text) -> Shader?",
+              "doc": "Compile and link a GLSL 3.30 program for this window.  Null when a stage does not compile or\nthe program does not link (the driver's log says why, on stderr), and for a uniform this\nlibrary cannot carry (a message names its line)."
+            },
+            {
+              "sig": "pub fn shader_of(self: Window, vertex: text, fragment: text, sources: const vector<gpu::Source>) -> Shader?",
+              "doc": "`shader`, for a program that also runs where GLSL is not read: `sources` holds the same\nshader for each such backend, by the tag its README names (\"spirv\" for Vulkan, \"msl\" for\nMetal).  The GLSL is still what names the uniforms.  A SPIR-V source is written from the\nGLSL by `gpu_vulkan/spirv.py` (its \"as graphics hands them on\" form); the vertex inputs of\nsuch a shader are numbered in the order of the locations it wrote, so a mesh's per-copy\ninputs (`instance_attrib`) are declared at locations in the order of their offsets.  Null,\nwith a message, on a backend none of the sources is for."
+            },
+            {
+              "sig": "pub fn rewritten(vertex: text, fragment: text) -> vector<text>",
+              "doc": "The two stages of a shader as this library hands them to `gpu`: its uniforms in one block,\nits samplers named `tex0`, `tex1`, ….  For the tool that writes a shader's SPIR-V\n(`tools/rewritten.loft`, run by `gpu_vulkan/spirv.py`).  Empty for a shader it cannot carry."
+            },
+            {
+              "sig": "pub struct GpuMesh { buffer: gpu::Buffer, order: vector<gpu::IndexBuffer>, inputs: vector<integer>, vertices: integer, per_copy: vector<integer>, layout: i64, copies: i64 }",
+              "doc": "Vertices on the GPU, `stride` floats each: position (location 0); from 6 floats a normal (1);\nat exactly 8 a texture coordinate (2); from 10 a colour, RGBA (2); from 14 an anchor (3) and a\nbirth time (4)."
+            },
+            {
+              "sig": "pub fn upload(self: Window, data: const vector<single>, stride: integer) -> GpuMesh",
+              "doc": "Upload `data` as a mesh of `len(data) / stride` vertices."
+            },
+            {
+              "sig": "pub fn quad(self: Window) -> GpuMesh",
+              "doc": "Two triangles covering the whole target: a `vec2` position at location 0 and a `vec2` texture\ncoordinate at location 1 — for a post-processing pass, or to show a texture."
+            },
+            {
+              "sig": "pub fn update(self: GpuMesh, data: const vector<single>)",
+              "doc": "Replace the mesh's vertices with `data`, of the stride it was uploaded with."
+            },
+            {
+              "sig": "pub fn indices(self: GpuMesh, w: Window, list: const vector<integer>)",
+              "doc": "Give the mesh a list of vertex numbers, for `draw_indexed`."
+            },
+            {
+              "sig": "pub fn instance_attrib(self: GpuMesh, location: integer, components: integer, offset: integer)",
+              "doc": "Say which per-copy input of a shader reads which floats of an instance record: the input at\n`location` takes `components` floats, `offset` floats into the record.  Declare every input of\nthe record, then draw with `draw_instanced`."
+            },
+            {
+              "sig": "pub struct InstanceBuffer { buffer: gpu::Buffer }",
+              "doc": "Floats read once per drawn copy."
+            },
+            {
+              "sig": "pub fn instances(self: Window, data: const vector<single>) -> InstanceBuffer",
+              "doc": "Upload `data` as per-copy records."
+            },
+            {
+              "sig": "pub fn update(self: InstanceBuffer, data: const vector<single>)",
+              "doc": "Replace the records with `data`."
+            },
+            {
+              "sig": "pub enum Depth { Off, Test, TestWrite, Write }",
+              "doc": "How a material's draws test and write the depth: not at all, test only, test and write (a\nwindow's start), or write without a test."
+            },
+            {
+              "sig": "pub enum Blend { Off, Alpha, Factors { pub source: integer, pub destination: integer } }",
+              "doc": "How a material's draws combine with the frame: replace it, over it by the source's alpha, or by\ntwo `BLEND_*` factors."
+            },
+            {
+              "sig": "pub enum Cull { Off, Back, Front }",
+              "doc": "Which faces a material's draws drop: none, the back (counter-clockwise is the front), the front."
+            },
+            {
+              "sig": "pub enum Primitive { Triangles, Lines, Points }",
+              "doc": "What a material's vertices make: triangles, lines or points."
+            },
+            {
+              "sig": "pub struct Material { shader: reference<Shader>, block: gpu::Block, textures: vector<Bound>, depth: Depth, blend: Blend, cull: Cull, primitive: Primitive, bias: integer }",
+              "doc": "A shader with its own values for its uniforms, its textures by sampler name, and its render\nstate.  Two materials of one shader share its pipelines and nothing else."
+            },
+            {
+              "sig": "pub fn material(self: Shader) -> Material",
+              "doc": "A material of this shader: no uniform set, no texture, depth tested and written, no blending,\nno culling, triangles."
+            },
+            {
+              "sig": "pub fn set_float(self: Material, name: text, v: float)",
+              "doc": "Set a `float` uniform of this material; a name its shader does not declare is ignored."
+            },
+            {
+              "sig": "pub fn set_vec2(self: Material, name: text, x: float, y: float)",
+              "doc": "Set a `vec2` uniform of this material."
+            },
+            {
+              "sig": "pub fn set_vec3(self: Material, name: text, x: float, y: float, z: float)",
+              "doc": "Set a `vec3` uniform of this material."
+            },
+            {
+              "sig": "pub fn set_vec4(self: Material, name: text, x: float, y: float, z: float, w: float)",
+              "doc": "Set a `vec4` uniform of this material."
+            },
+            {
+              "sig": "pub fn set_mat4(self: Material, name: text, m: const vector<float>)",
+              "doc": "Set a column-major `mat4` uniform of this material from the first 16 floats of `m`."
+            },
+            {
+              "sig": "pub fn set_int(self: Material, name: text, v: integer)",
+              "doc": "Set an `int` uniform of this material (a sampler takes a texture instead: `texture`)."
+            },
+            {
+              "sig": "pub fn texture(self: Material, sampler: text, t: gpu::Texture)",
+              "doc": "The texture the sampler `sampler` of the shader reads.  A name the shader declares as no\nsampler is ignored.  The texture must last as long as the material."
+            },
+            {
+              "sig": "pub struct Pass { win: reference<Window>, into: integer, width: integer, height: integer, blend: boolean, serial: integer }",
+              "doc": "Drawing into the window or a framebuffer, from `w.pass(colour)`, `w.pass_keep()` or\n`w.pass_into(target, colour)` until the value ends: the pass ends with it.  A second pass, a\n`present` or one of the window's own draws while it lasts is refused, as `refusals` says."
+            },
+            {
+              "sig": "pub fn pass(self: Window, colour: u32) -> Pass",
+              "doc": "A pass into the window, cleared to `colour` (0xAARRGGBB) and the far depth.  A pass that is\nstill open ends first, so `p = w.pass(…)` again begins the next pass; the earlier value's\ncalls are refused from then on."
+            },
+            {
+              "sig": "pub fn pass_keep(self: Window) -> Pass",
+              "doc": "A pass into the window that keeps what it holds."
+            },
+            {
+              "sig": "pub fn pass_into(self: Window, target: const gpu::Target, colour: u32) -> Pass",
+              "doc": "A pass into `target`, cleared to `colour` and the far depth."
+            },
+            {
+              "sig": "pub fn pass_into_keep(self: Window, target: const gpu::Target) -> Pass",
+              "doc": "A pass into `target` that keeps what it holds."
+            },
+            {
+              "sig": "pub fn draw(self: Pass, mesh: const GpuMesh, m: Material)",
+              "doc": "Draw every vertex of `mesh` with `m`."
+            },
+            {
+              "sig": "pub fn draw_indexed(self: Pass, mesh: const GpuMesh, m: Material)",
+              "doc": "Draw through the list the mesh's `indices` gave."
+            },
+            {
+              "sig": "pub fn draw_instanced(self: Pass, mesh: const GpuMesh, m: Material, records: const InstanceBuffer, copies: integer, first: integer = 0)",
+              "doc": "Draw `mesh` `copies` times, each copy reading its record of `records` from float `first` on,\nby the inputs `instance_attrib` declared."
+            },
+            {
+              "sig": "pub fn draw_all(self: Pass, set: const GroupMeshes, m: Material)",
+              "doc": "Draw every group of `set` with `m`."
+            },
+            {
+              "sig": "pub fn viewport(self: Pass, x: integer, y: integer, width: integer, height: integer)",
+              "doc": "The rectangle draws map onto, origin bottom-left, until the pass ends."
+            },
+            {
+              "sig": "pub fn scissor(self: Pass, x: integer, y: integer, width: integer, height: integer)",
+              "doc": "Clip draws to a rectangle, origin bottom-left, until `no_scissor` or the pass ends."
+            },
+            {
+              "sig": "pub fn no_scissor(self: Pass)",
+              "doc": "Draw on the whole target again."
+            },
+            {
+              "sig": "pub fn clear(self: Pass, colour: u32)",
+              "doc": "Clear the pass's target to `colour` and the far depth — inside the scissor while one is set.\nThe viewport is the whole target after it."
+            },
+            {
+              "sig": "pub fn blending(self: Pass, on: boolean)",
+              "doc": "Whether painting combines with what the pass holds by its alpha (how a pass starts) or\nreplaces it, alpha and all — for a picture painted into a texture to be shown later."
+            },
+            {
+              "sig": "pub fn rect(self: Pass, x: float, y: float, wide: float, high: float, colour: u32)",
+              "doc": "A filled rectangle at (x, y) of `wide` x `high` pixels in `colour` (0xAARRGGBB)."
+            },
+            {
+              "sig": "pub fn image(self: Pass, t: const gpu::Texture, x: float, y: float, wide: float, high: float)",
+              "doc": "A texture stretched over (x, y) of `wide` x `high` pixels; fully transparent texels are not\ndrawn."
+            },
+            {
+              "sig": "pub fn sprite(self: Pass, sheet: const Sprites, x: float, y: float, wide: float, high: float, index: integer)",
+              "doc": "Sprite `index` of `sheet` over (x, y) of `wide` x `high` pixels."
+            },
+            {
+              "sig": "pub fn sprite_at(self: Pass, sheet: Sprites, mvp: const vector<float>, index: integer)",
+              "doc": "Sprite `index` of `sheet` placed in a 3-D scene through `mvp`, which maps the unit quad onto\nthe target (16 floats, column-major): tested against the depth drawn so far and written to it.\nThe sheet draws so into the window only."
+            },
+            {
+              "sig": "pub fn present(self: Window)",
+              "doc": "Show the frame drawn: no pass may be open."
+            },
+            {
+              "sig": "pub fn texture(self: Window, width: integer, height: integer) -> Texture",
+              "doc": "An empty colour texture, sampled between its pixels and clamped at its edges."
+            },
+            {
+              "sig": "pub fn depth_texture(self: Window, width: integer, height: integer) -> Texture",
+              "doc": "An empty depth texture: the depth of a target, or a shadow map."
+            },
+            {
+              "sig": "pub fn texture_from(self: Window, image: const Canvas) -> Texture",
+              "doc": "A canvas as a colour texture, its top row at texture coordinate 0."
+            },
+            {
+              "sig": "pub fn framebuffer(self: Window, colour: const Texture) -> Target",
+              "doc": "A target that draws into `colour`, with no depth."
+            },
+            {
+              "sig": "pub fn framebuffer_with_depth(self: Window, colour: const Texture, depth: const Texture) -> Target",
+              "doc": "A target that draws into `colour` and keeps its depth in `depth`, of one size."
+            },
+            {
+              "sig": "pub fn depth_framebuffer(self: Window, depth: const Texture) -> Target",
+              "doc": "A target of a depth texture alone: no colour is drawn."
+            },
+            {
+              "sig": "pub fn load_texture(self: Window, path: text) -> Texture?",
+              "doc": "Load a PNG file as a colour texture (filtered linearly, clamped at its edges), its top row at\ntexture coordinate 0 as a canvas uploads.  Any PNG colour type loads; 16-bit channels keep their\nhigh byte.  A relative path resolves against the program's own directory, as `load_font`'s.\nNull when the file is missing or is not a PNG this decoder reads."
+            },
+            {
+              "sig": "pub fn text_texture(self: Window, font: const Font, content: text, size: float, color: u32) -> Texture",
+              "doc": "`content` drawn with `font` at `size` pixels to the em, in `color`, as a texture: the text with\n2 pixels of transparent margin around it, for `Pass.image`."
+            },
+            {
+              "sig": "pub fn sprites(self: Window, atlas: const Canvas, cols: integer, rows: integer) -> Sprites?",
+              "doc": "Upload `atlas` as a sprite sheet of `cols` x `rows` cells, sampled between its pixels.  Null\nwhen the backend has no shader for it."
+            },
+            {
+              "sig": "pub struct GroupMeshes { slots: hash<GroupSlot[gk]>, meshes: vector<GpuMesh>, const stride: integer }",
+              "doc": "A mesh in groups, each re-uploaded on its own: after an edit only the groups whose geometry\nchanged go to the GPU again (`upsert`), every other keeps its buffer.  All groups share one\nvertex layout (`stride` floats); a material says what shape they make.  Each group records its\nworld XZ bounds."
+            },
+            {
+              "sig": "pub fn group_meshes(stride: integer) -> GroupMeshes",
+              "doc": "An empty set for vertices of `stride` floats."
+            },
+            {
+              "sig": "pub fn upsert( self: GroupMeshes, w: Window, gk: i64, verts: const vector<single>, min_x: single, min_z: single, max_x: single, max_z: single )",
+              "doc": "Upload group `gk`'s vertices — a new group, or new geometry for one already there (its buffer is\nreused).  No vertices empties the group."
+            },
+            {
+              "sig": "pub fn has(self: const GroupMeshes, gk: i64) -> boolean",
+              "doc": "Whether group `gk` has been uploaded."
+            },
+            {
+              "sig": "pub fn count(self: const GroupMeshes) -> integer",
+              "doc": "How many groups the set holds."
+            }
+          ],
+          "published": "2026-12-10T11:39:42Z"
         }
       }
     },
