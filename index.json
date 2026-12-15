@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-15T07:13:30Z",
+  "updated": "2026-12-15T13:29:24Z",
   "packages": {
     "cbor": {
       "description": "Signable canonical CBOR (RFC 8949), pure loft — canonical map-key ordering, full decode, byte-identical encode->decode->encode, native == wasm.",
