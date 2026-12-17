@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-15T13:29:24Z",
+  "updated": "2026-12-17T07:21:18Z",
   "packages": {
     "cbor": {
       "description": "Signable canonical CBOR (RFC 8949), pure loft — canonical map-key ordering, full decode, byte-identical encode->decode->encode, native == wasm.",
@@ -102669,6 +102669,41 @@
             }
           ],
           "published": "2026-12-12T22:16:03Z"
+        },
+        "0.3.5": {
+          "url": "https://github.com/loft-lang/loft-libs-graphics/releases/download/gpu_record-v0.3.5/gpu_record-0.3.5.tar.gz",
+          "sha256": "56a400090aec7da4c33c7fc04737c87370f33e1bfa4f6e213ad68918ad06af99",
+          "size": 9289,
+          "loft": ">=2026.12.20261207",
+          "api_compatible_with": "0.1.0",
+          "data_compatible_with": "0.1.0",
+          "subpath": "gpu_record",
+          "deps": {
+            "gpu": ">=0.6.0"
+          },
+          "api": [
+            {
+              "sig": "pub fn table() -> i64",
+              "doc": "This backend's table, for `gpu::open`.  It is there on every machine."
+            },
+            {
+              "sig": "pub fn log() -> text",
+              "doc": "Every call received since the last `reset`, one line each."
+            },
+            {
+              "sig": "pub fn reset()",
+              "doc": "Forget the log and every object, number handles from 1 again, and take sources again."
+            },
+            {
+              "sig": "pub fn live() -> integer",
+              "doc": "How many buffers, textures, targets and pipelines are held now: 0 once their owners died."
+            },
+            {
+              "sig": "pub fn refuse_source(on: boolean)",
+              "doc": "Refuse (or take again) a pipeline whose shader arrives as text — what a machine that compiles\nno shader while a program runs does.  A source with empty text passes: it stands for a shader\ncompiled ahead."
+            }
+          ],
+          "published": "2026-12-17T07:21:18Z"
         }
       }
     },
