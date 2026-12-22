@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-17T10:56:28Z",
+  "updated": "2026-12-22T16:04:51Z",
   "packages": {
     "cbor": {
       "description": "Signable canonical CBOR (RFC 8949), pure loft — canonical map-key ordering, full decode, byte-identical encode->decode->encode, native == wasm.",
@@ -29815,6 +29815,344 @@
             }
           ],
           "published": "2026-12-11T11:01:59Z"
+        },
+        "0.16.4": {
+          "url": "https://github.com/loft-lang/loft-libs-graphics/releases/download/graphics-v0.16.4/graphics-0.16.4.tar.gz",
+          "sha256": "c37ec70ce94e0a39b892bb54f758b184fcc35958787c6d6534b3a1f197df7ff9",
+          "size": 150548,
+          "loft": ">=2026.12.20261210",
+          "api_compatible_with": "0.16.0",
+          "data_compatible_with": "0.16.0",
+          "subpath": "graphics",
+          "deps": {
+            "mesh3d": ">=0.1.1",
+            "glb": ">=0.1.1",
+            "imaging": ">=0.6.0",
+            "gpu": ">=0.6.0",
+            "gpu_gl": ">=0.3.9",
+            "gpu_host": ">=0.1.3",
+            "gpu_paint": ">=0.2.4",
+            "canvas": ">=0.1.0"
+          },
+          "api": [
+            {
+              "sig": "pub enum Event { KeyDown { pub key: integer, pub mods: integer, pub repeat: boolean }, KeyUp { pub key: integer, pub mods: integer }, Text { pub content: text }, MouseDown { pub button: integer, pub x: float, pub y: float }, MouseUp { pub button: integer, pub x: float, pub y: float }, MouseMove { pub x: float, pub y: float }, Wheel { pub delta: integer, pub x: float, pub y: float }, TouchBegin { pub id: integer, pub x: float, pub y: float }, TouchMove { pub id: integer, pub x: float, pub y: float }, TouchEnd { pub id: integer, pub x: float, pub y: float }, Resize { pub width: integer, pub height: integer } }",
+              "doc": "A window's `events()` answers what arrived since its last poll as a vector of `Event`s, oldest\nfirst.  Each variant carries its own fields, so nothing is latched and nothing is read through\na separate accessor: `match ev { KeyDown { key, mods, repeat } => …, Text { content } => … }`.\n`key` is a KEY_* code (ASCII lower-cased for a character key), `mods` a MOD_* bitmask,\n`button` 1 = left, 2 = right, 4 = middle, `delta` positive scrolls up, positions are pixels\nfrom the window's top-left corner."
+            },
+            {
+              "sig": "pub struct Window { dev: gpu::Device, wipe_quad: vector<gpu::Buffer>, wipes: vector<Wipe>, kits: vector<Kit>, passes: integer, open_pass: integer, refused: vector<text> }",
+              "doc": "An open window.  `close` ends it early; otherwise it closes when its owner dies."
+            },
+            {
+              "sig": "pub fn open_window(width: integer, height: integer, title: text) -> Window?",
+              "doc": "Open a window of `width` x `height` pixels titled `title`, drawn through OpenGL: the backend\na shader given as GLSL alone (`shader`) runs on.  Null when no window can open here.\nThe environment variable `GPU_HOST` names another backend to open on instead (`gpu_vulkan`,\n`gpu_metal`), for running a program that carries its shaders for it (`shader_of`)."
+            },
+            {
+              "sig": "pub fn open_window_on(table: i64, width: integer, height: integer, title: text) -> Window?",
+              "doc": "Open a window through the backend whose table is `table` (a backend library's `table()`).\nFor a program that picks its backend itself, and for a test on `gpu_record`, which needs no\ndisplay.  Null when the table is none or the window does not open."
+            },
+            {
+              "sig": "pub fn open_window_native(width: integer, height: integer, title: text) -> Window?",
+              "doc": "Open a window on the backend this machine has (Metal on a Mac, OpenGL or Vulkan elsewhere;\n`gpu_host` says in which order).  Every shader of the program then carries its source for\nthat backend (`shader_of`): a shader given as GLSL alone compiles on OpenGL only."
+            },
+            {
+              "sig": "pub fn open_fullscreen(title: text) -> Window?",
+              "doc": "Open a borderless window covering the screen; read its size with `width()` and `height()`."
+            },
+            {
+              "sig": "pub fn open_fullscreen_native(title: text) -> Window?",
+              "doc": "`open_fullscreen` on the backend this machine has, as `open_window_native`."
+            },
+            {
+              "sig": "pub fn refusals(self: const Window) -> vector<text>",
+              "doc": "What the backend was asked and refused since the window opened, oldest first: a draw with a\ncall missing or out of order.  Empty in a program that draws as this library's calls allow;\nfor a test, and for finding why nothing appears."
+            },
+            {
+              "sig": "pub fn backend(self: const Window) -> text",
+              "doc": "The name of the backend this window draws through, for a message."
+            },
+            {
+              "sig": "pub fn poll(self: Window) -> boolean",
+              "doc": "Take the window's pending input and apply a resize; false once the window was asked to close\n(or was closed).  Call once per frame, then read `events()`."
+            },
+            {
+              "sig": "pub fn events(self: Window) -> vector<Event>",
+              "doc": "What arrived since the previous `events()`, oldest first.  A resize puts the viewport back\nto the whole window."
+            },
+            {
+              "sig": "pub fn key_down(self: const Window, key: integer) -> boolean",
+              "doc": "Whether key `key` (a KEY_* code) is held down, as of the last `poll`."
+            },
+            {
+              "sig": "pub fn mouse_x(self: const Window) -> float",
+              "doc": "The pointer's horizontal position in pixels from the window's top-left corner, as of the last `poll`."
+            },
+            {
+              "sig": "pub fn mouse_y(self: const Window) -> float",
+              "doc": "The pointer's vertical position in pixels from the window's top-left corner, as of the last `poll`."
+            },
+            {
+              "sig": "pub fn mouse_buttons(self: const Window) -> integer",
+              "doc": "The buttons held down: 1 the left, 2 the right, 4 the middle, added up."
+            },
+            {
+              "sig": "pub fn width(self: const Window) -> integer",
+              "doc": "The window's width in pixels."
+            },
+            {
+              "sig": "pub fn height(self: const Window) -> integer",
+              "doc": "The window's height in pixels."
+            },
+            {
+              "sig": "pub fn clear(self: Window, color: u32)",
+              "doc": "Clear the whole window to `color` (0xAARRGGBB) and the far depth: a pass of its own, which\nends at once.  A pass still open ends first."
+            },
+            {
+              "sig": "pub fn capture(self: Window) -> Canvas",
+              "doc": "The window's frame as it is drawn so far, the top row first: read it once the passes ended,\nbefore `present`."
+            },
+            {
+              "sig": "pub fn close(self: Window)",
+              "doc": "Close the window now."
+            },
+            {
+              "sig": "pub struct Shader { vertex: text, fragment: text, uniforms: vector<Uniform>, block: gpu::Block, others: vector<gpu::Source>, made: vector<Made> }",
+              "doc": "A compiled GLSL program and where each named uniform went."
+            },
+            {
+              "sig": "pub fn shader(self: Window, vertex: text, fragment: text) -> Shader?",
+              "doc": "Compile and link a GLSL 3.30 program for this window.  Null when a stage does not compile or\nthe program does not link (the driver's log says why, on stderr), and for a uniform this\nlibrary cannot carry (a message names its line)."
+            },
+            {
+              "sig": "pub fn shader_of(self: Window, vertex: text, fragment: text, sources: const vector<gpu::Source>) -> Shader?",
+              "doc": "`shader`, for a program that also runs where GLSL is not read: `sources` holds the same\nshader for each such backend, by the tag its README names (\"spirv\" for Vulkan, \"msl\" for\nMetal).  The GLSL is still what names the uniforms.  A SPIR-V source is written from the\nGLSL by `gpu_vulkan/spirv.py` (its \"as graphics hands them on\" form); the vertex inputs of\nsuch a shader are numbered in the order of the locations it wrote, so a mesh's per-copy\ninputs (`instance_attrib`) are declared at locations in the order of their offsets.  Null,\nwith a message, on a backend none of the sources is for."
+            },
+            {
+              "sig": "pub fn rewritten(vertex: text, fragment: text) -> vector<text>",
+              "doc": "The two stages of a shader as this library hands them to `gpu`: its uniforms in one block,\nits samplers named `tex0`, `tex1`, ….  For the tool that writes a shader's SPIR-V\n(`tools/rewritten.loft`, run by `gpu_vulkan/spirv.py`).  Empty for a shader it cannot carry."
+            },
+            {
+              "sig": "pub struct GpuMesh { buffer: gpu::Buffer, order: vector<gpu::IndexBuffer>, inputs: vector<integer>, vertices: integer, per_copy: vector<integer>, layout: i64, copies: i64 }",
+              "doc": "Vertices on the GPU, `stride` floats each: position (location 0); from 6 floats a normal (1);\nat exactly 8 a texture coordinate (2); from 10 a colour, RGBA (2); from 14 an anchor (3) and a\nbirth time (4)."
+            },
+            {
+              "sig": "pub fn upload(self: Window, data: const vector<single>, stride: integer) -> GpuMesh",
+              "doc": "Upload `data` as a mesh of `len(data) / stride` vertices."
+            },
+            {
+              "sig": "pub fn quad(self: Window) -> GpuMesh",
+              "doc": "Two triangles covering the whole target: a `vec2` position at location 0 and a `vec2` texture\ncoordinate at location 1 — for a post-processing pass, or to show a texture."
+            },
+            {
+              "sig": "pub fn update(self: GpuMesh, data: const vector<single>)",
+              "doc": "Replace the mesh's vertices with `data`, of the stride it was uploaded with."
+            },
+            {
+              "sig": "pub fn indices(self: GpuMesh, w: Window, list: const vector<integer>)",
+              "doc": "Give the mesh a list of vertex numbers, for `draw_indexed`."
+            },
+            {
+              "sig": "pub fn instance_attrib(self: GpuMesh, location: integer, components: integer, offset: integer)",
+              "doc": "Say which per-copy input of a shader reads which floats of an instance record: the input at\n`location` takes `components` floats, `offset` floats into the record.  Declare every input of\nthe record, then draw with `draw_instanced`."
+            },
+            {
+              "sig": "pub struct InstanceBuffer { buffer: gpu::Buffer }",
+              "doc": "Floats read once per drawn copy."
+            },
+            {
+              "sig": "pub fn instances(self: Window, data: const vector<single>) -> InstanceBuffer",
+              "doc": "Upload `data` as per-copy records."
+            },
+            {
+              "sig": "pub fn update(self: InstanceBuffer, data: const vector<single>)",
+              "doc": "Replace the records with `data`."
+            },
+            {
+              "sig": "pub enum Depth { Off, Test, TestWrite, Write }",
+              "doc": "How a material's draws test and write the depth: not at all, test only, test and write (a\nwindow's start), or write without a test."
+            },
+            {
+              "sig": "pub enum Blend { Off, Alpha, Factors { pub source: integer, pub destination: integer } }",
+              "doc": "How a material's draws combine with the frame: replace it, over it by the source's alpha, or by\ntwo `BLEND_*` factors."
+            },
+            {
+              "sig": "pub enum Cull { Off, Back, Front }",
+              "doc": "Which faces a material's draws drop: none, the back (counter-clockwise is the front), the front."
+            },
+            {
+              "sig": "pub enum Primitive { Triangles, Lines, Points }",
+              "doc": "What a material's vertices make: triangles, lines or points."
+            },
+            {
+              "sig": "pub struct Material { shader: reference<Shader>, block: gpu::Block, textures: vector<Bound>, depth: Depth, blend: Blend, cull: Cull, primitive: Primitive, bias: integer }",
+              "doc": "A shader with its own values for its uniforms, its textures by sampler name, and its render\nstate.  Two materials of one shader share its pipelines and nothing else."
+            },
+            {
+              "sig": "pub fn material(self: Shader) -> Material",
+              "doc": "A material of this shader: no uniform set, no texture, depth tested and written, no blending,\nno culling, triangles."
+            },
+            {
+              "sig": "pub fn set_float(self: Material, name: text, v: float)",
+              "doc": "Set a `float` uniform of this material; a name its shader does not declare is ignored."
+            },
+            {
+              "sig": "pub fn set_vec2(self: Material, name: text, x: float, y: float)",
+              "doc": "Set a `vec2` uniform of this material."
+            },
+            {
+              "sig": "pub fn set_vec3(self: Material, name: text, x: float, y: float, z: float)",
+              "doc": "Set a `vec3` uniform of this material."
+            },
+            {
+              "sig": "pub fn set_vec4(self: Material, name: text, x: float, y: float, z: float, w: float)",
+              "doc": "Set a `vec4` uniform of this material."
+            },
+            {
+              "sig": "pub fn set_mat4(self: Material, name: text, m: const vector<float>)",
+              "doc": "Set a column-major `mat4` uniform of this material from the first 16 floats of `m`."
+            },
+            {
+              "sig": "pub fn set_int(self: Material, name: text, v: integer)",
+              "doc": "Set an `int` uniform of this material (a sampler takes a texture instead: `texture`)."
+            },
+            {
+              "sig": "pub fn texture(self: Material, sampler: text, t: gpu::Texture)",
+              "doc": "The texture the sampler `sampler` of the shader reads.  A name the shader declares as no\nsampler is ignored.  The texture must last as long as the material."
+            },
+            {
+              "sig": "pub struct Pass { win: reference<Window>, into: integer, width: integer, height: integer, blend: boolean, serial: integer }",
+              "doc": "Drawing into the window or a framebuffer, from `w.pass(colour)`, `w.pass_keep()` or\n`w.pass_into(target, colour)` until the value ends: the pass ends with it.  A second pass, a\n`present` or one of the window's own draws while it lasts is refused, as `refusals` says."
+            },
+            {
+              "sig": "pub fn pass(self: Window, colour: u32) -> Pass",
+              "doc": "A pass into the window, cleared to `colour` (0xAARRGGBB) and the far depth.  A pass that is\nstill open ends first, so `p = w.pass(…)` again begins the next pass; the earlier value's\ncalls are refused from then on."
+            },
+            {
+              "sig": "pub fn pass_keep(self: Window) -> Pass",
+              "doc": "A pass into the window that keeps what it holds."
+            },
+            {
+              "sig": "pub fn pass_into(self: Window, target: const gpu::Target, colour: u32) -> Pass",
+              "doc": "A pass into `target`, cleared to `colour` and the far depth."
+            },
+            {
+              "sig": "pub fn pass_into_keep(self: Window, target: const gpu::Target) -> Pass",
+              "doc": "A pass into `target` that keeps what it holds."
+            },
+            {
+              "sig": "pub fn draw(self: Pass, mesh: const GpuMesh, m: Material)",
+              "doc": "Draw every vertex of `mesh` with `m`."
+            },
+            {
+              "sig": "pub fn draw_indexed(self: Pass, mesh: const GpuMesh, m: Material)",
+              "doc": "Draw through the list the mesh's `indices` gave."
+            },
+            {
+              "sig": "pub fn draw_instanced(self: Pass, mesh: const GpuMesh, m: Material, records: const InstanceBuffer, copies: integer, first: integer = 0)",
+              "doc": "Draw `mesh` `copies` times, each copy reading its record of `records` from float `first` on,\nby the inputs `instance_attrib` declared."
+            },
+            {
+              "sig": "pub fn draw_all(self: Pass, set: const GroupMeshes, m: Material)",
+              "doc": "Draw every group of `set` with `m`."
+            },
+            {
+              "sig": "pub fn viewport(self: Pass, x: integer, y: integer, width: integer, height: integer)",
+              "doc": "The rectangle draws map onto, origin bottom-left, until the pass ends."
+            },
+            {
+              "sig": "pub fn scissor(self: Pass, x: integer, y: integer, width: integer, height: integer)",
+              "doc": "Clip draws to a rectangle, origin bottom-left, until `no_scissor` or the pass ends."
+            },
+            {
+              "sig": "pub fn no_scissor(self: Pass)",
+              "doc": "Draw on the whole target again."
+            },
+            {
+              "sig": "pub fn clear(self: Pass, colour: u32)",
+              "doc": "Clear the pass's target to `colour` and the far depth — inside the scissor while one is set.\nThe viewport is the whole target after it."
+            },
+            {
+              "sig": "pub fn blending(self: Pass, on: boolean)",
+              "doc": "Whether painting combines with what the pass holds by its alpha (how a pass starts) or\nreplaces it, alpha and all — for a picture painted into a texture to be shown later."
+            },
+            {
+              "sig": "pub fn rect(self: Pass, x: float, y: float, wide: float, high: float, colour: u32)",
+              "doc": "A filled rectangle at (x, y) of `wide` x `high` pixels in `colour` (0xAARRGGBB)."
+            },
+            {
+              "sig": "pub fn image(self: Pass, t: const gpu::Texture, x: float, y: float, wide: float, high: float)",
+              "doc": "A texture stretched over (x, y) of `wide` x `high` pixels; fully transparent texels are not\ndrawn."
+            },
+            {
+              "sig": "pub fn sprite(self: Pass, sheet: const Sprites, x: float, y: float, wide: float, high: float, index: integer)",
+              "doc": "Sprite `index` of `sheet` over (x, y) of `wide` x `high` pixels."
+            },
+            {
+              "sig": "pub fn sprite_at(self: Pass, sheet: Sprites, mvp: const vector<float>, index: integer)",
+              "doc": "Sprite `index` of `sheet` placed in a 3-D scene through `mvp`, which maps the unit quad onto\nthe target (16 floats, column-major): tested against the depth drawn so far and written to it.\nThe sheet draws so into the window only."
+            },
+            {
+              "sig": "pub fn present(self: Window)",
+              "doc": "Show the frame drawn: no pass may be open."
+            },
+            {
+              "sig": "pub fn texture(self: Window, width: integer, height: integer) -> Texture",
+              "doc": "An empty colour texture, sampled between its pixels and clamped at its edges."
+            },
+            {
+              "sig": "pub fn depth_texture(self: Window, width: integer, height: integer) -> Texture",
+              "doc": "An empty depth texture: the depth of a target, or a shadow map."
+            },
+            {
+              "sig": "pub fn texture_from(self: Window, image: const Canvas) -> Texture",
+              "doc": "A canvas as a colour texture, its top row at texture coordinate 0."
+            },
+            {
+              "sig": "pub fn framebuffer(self: Window, colour: const Texture) -> Target",
+              "doc": "A target that draws into `colour`, with no depth."
+            },
+            {
+              "sig": "pub fn framebuffer_with_depth(self: Window, colour: const Texture, depth: const Texture) -> Target",
+              "doc": "A target that draws into `colour` and keeps its depth in `depth`, of one size."
+            },
+            {
+              "sig": "pub fn depth_framebuffer(self: Window, depth: const Texture) -> Target",
+              "doc": "A target of a depth texture alone: no colour is drawn."
+            },
+            {
+              "sig": "pub fn load_texture(self: Window, path: text) -> Texture?",
+              "doc": "Load a PNG file as a colour texture (filtered linearly, clamped at its edges), its top row at\ntexture coordinate 0 as a canvas uploads.  Any PNG colour type loads; 16-bit channels keep their\nhigh byte.  A relative path resolves against the program's own directory, as `load_font`'s.\nNull when the file is missing or is not a PNG this decoder reads."
+            },
+            {
+              "sig": "pub fn text_texture(self: Window, font: const Font, content: text, size: float, color: u32) -> Texture",
+              "doc": "`content` drawn with `font` at `size` pixels to the em, in `color`, as a texture: the text with\n2 pixels of transparent margin around it, for `Pass.image`."
+            },
+            {
+              "sig": "pub fn sprites(self: Window, atlas: const Canvas, cols: integer, rows: integer) -> Sprites?",
+              "doc": "Upload `atlas` as a sprite sheet of `cols` x `rows` cells, sampled between its pixels.  Null\nwhen the backend has no shader for it."
+            },
+            {
+              "sig": "pub struct GroupMeshes { slots: hash<GroupSlot[gk]>, meshes: vector<GpuMesh>, const stride: integer }",
+              "doc": "A mesh in groups, each re-uploaded on its own: after an edit only the groups whose geometry\nchanged go to the GPU again (`upsert`), every other keeps its buffer.  All groups share one\nvertex layout (`stride` floats); a material says what shape they make.  Each group records its\nworld XZ bounds."
+            },
+            {
+              "sig": "pub fn group_meshes(stride: integer) -> GroupMeshes",
+              "doc": "An empty set for vertices of `stride` floats."
+            },
+            {
+              "sig": "pub fn upsert( self: GroupMeshes, w: Window, gk: i64, verts: const vector<single>, min_x: single, min_z: single, max_x: single, max_z: single )",
+              "doc": "Upload group `gk`'s vertices — a new group, or new geometry for one already there (its buffer is\nreused).  No vertices empties the group."
+            },
+            {
+              "sig": "pub fn has(self: const GroupMeshes, gk: i64) -> boolean",
+              "doc": "Whether group `gk` has been uploaded."
+            },
+            {
+              "sig": "pub fn count(self: const GroupMeshes) -> integer",
+              "doc": "How many groups the set holds."
+            }
+          ],
+          "published": "2026-12-22T16:04:27Z"
         }
       }
     },
@@ -67757,6 +68095,482 @@
             }
           ],
           "published": "2026-12-15T07:12:19Z"
+        },
+        "0.1.15": {
+          "url": "https://github.com/loft-lang/loft-libs-world/releases/download/hex_draw-v0.1.15/hex_draw-0.1.15.tar.gz",
+          "sha256": "c0d636c72cb675c35f8316e1e0ad5b7e0af19b3aec6d1365606816feeecea427",
+          "size": 107500,
+          "loft": ">=2026.10.0",
+          "api_compatible_with": "0.1.0",
+          "data_compatible_with": "0.1.12",
+          "subpath": "hex_draw",
+          "deps": {
+            "hex_field": ">=0.1.11",
+            "hex_grid": ">=0.1.4",
+            "hex_form": ">=0.1.8",
+            "hex_way": ">=0.1.9",
+            "hex_roof": ">=0.1.14",
+            "hex_edge": ">=0.2.13"
+          },
+          "api": [
+            {
+              "sig": "pub struct Guard { gd_ax: float, gd_ay: float, gd_bx: float, gd_by: float, gd_z0: float, gd_z1: float }",
+              "doc": "A balustrade's line as a walk meets it: from (`gd_ax`, `gd_ay`) to (`gd_bx`, `gd_by`) on the plan,\nfrom the lowest of its foot to the highest of its top.  A wall to a walk (`hex_walk::Stretch`)."
+            },
+            {
+              "sig": "pub fn balustrade_quads(q: hex_edge::Quads, a: (float, float, float, float), b: (float, float, float, float), mat: integer, posts: integer = 3) -> Guard",
+              "doc": "@FR-HD-Balustrade: a balustrade is seen through, and nothing of it stands over its top\nA balustrade from `a` to `b` — each (x, y, foot, top): on the plan, and the height of its foot and\nof its top there — of material `mat`, part `PART_ITEM_GUARD`: a post `BAL_POST` square at `a` (`posts` 1),\nat `b` (2), both (3) or neither (0), from the foot to the top; a handrail `BAL_HAND` wide whose top\nis the top; a rail `BAL_BASE` wide on the foot; between them upright balusters `BAL_SIDE` square,\nevenly spaced at most `BAL_PITCH` apart between the posts, each from the foot rail's middle to the\nhandrail's.  Nothing stands over the top line, so a hand runs along it.  Answers its line, which a\nwalk meets in place of its faces."
+            },
+            {
+              "sig": "pub struct OpeningSizes { os_door: float, os_window: float, os_corner: float }",
+              "doc": "The measurements openings are placed and drawn with, in world units: a door's and a window's\nwidth, and how far an opening's edge keeps from its wall's corner."
+            },
+            {
+              "sig": "pub fn opening_sizes(door: float, window: float, corner: float) -> OpeningSizes",
+              "doc": "The three measurements, in world units (one unit is 0.866 m)."
+            },
+            {
+              "sig": "pub fn opening_sizes_default() -> OpeningSizes",
+              "doc": "A door and a window one unit wide (one hex edge, 0.87 m), an opening's edge sqrt(3)/2 unit\nfrom the corner."
+            },
+            {
+              "sig": "pub fn opening_size(kind: integer, sz: OpeningSizes) -> float",
+              "doc": "The width an opening of `kind` is drawn at: a door's for `OPEN_DOOR`, a window's for any other."
+            },
+            {
+              "sig": "pub struct CellOpening { op_kind: integer, op_wall: integer, op_edges: vector<integer>, op_cx: float, op_cy: float, op_ax: float, op_ay: float, op_bx: float, op_by: float }",
+              "doc": "A door or a window on a built structure: its kind, the wall it is in (an index into the\nstructure's walls), its edges (indices into the boundary, in order along the wall), its centre\non the wall's line and the span it is drawn over, from a to b, in world units."
+            },
+            {
+              "sig": "pub fn cells_openings(b: const vector<WallEdge>, rs: const vector<vector<integer>>, walls: const vector<WallSurface>, marks: EdgeSet, sz: OpeningSizes) -> vector<CellOpening>",
+              "doc": "@FR-HO-Point: the walls are solved first, the openings are points on them\nThe openings `marks` holds on the walls of a structure (its boundary, runs and walls, as\n`cells_built` gives them): along each wall's run, each stretch of edges marked with one kind\n(`OPEN_DOOR` or `OPEN_WINDOW`) is one opening."
+            },
+            {
+              "sig": "pub fn cells_place_opening(cw: const CellWalls, marks: EdgeSet, kind: integer, x: float, y: float, sz: OpeningSizes) -> boolean",
+              "doc": "@FR-HO-Place: an opening at a point marks the nearest wall's edges within half its width\nMark an opening of `kind` in `marks` at the point (x, y) (world units) of the built structure\n`cw`: on the wall nearest the point, its centre where the point falls along the wall, kept\nclear of the wall's ends by half the opening's width and the corner clearance; the edges of\nthat wall whose midpoints, along it, lie within half the opening's width of the centre, or the\nnearest one when none does.  False when the structure has no wall.\n\nThe walls do not depend on the marks, so one `cells_built` serves any number of openings."
+            },
+            {
+              "sig": "pub struct CellRooms { cr_of: Labels, cr_n: integer }",
+              "doc": "The rooms of a structure: a number per inside cell (0 .. `cr_n` - 1), -1 outside it, the rooms\nnumbered as their first cells come row by row."
+            },
+            {
+              "sig": "pub fn cells_rooms(cells: HexSet, edges: EdgeSet) -> CellRooms",
+              "doc": "The rooms of `cells`, parted by the edges marked in `edges` between two of its cells.  With\nnothing marked inside it a structure of one piece is one room."
+            },
+            {
+              "sig": "pub fn room_cells(cells: HexSet, rooms: const CellRooms, ri: integer) -> HexSet",
+              "doc": "The cells of room `ri` as a set of their own, over the structure's window."
+            },
+            {
+              "sig": "pub struct InnerWall { iw_a: integer, iw_b: integer, iw_mat: integer, iw_edges: integer, iw_surface: WallSurface, iw_ax: float, iw_ay: float, iw_bx: float, iw_by: float }",
+              "doc": "An inner wall: the two rooms it lies between (the lower number first), its material (the most\ncommon on its edges that is a wall's own, not a door's or a window's), how many edges it is,\nits line (a surface, as an outer wall's) and the stretch of that line it covers, from a to b in\nworld units."
+            },
+            {
+              "sig": "pub struct InnerOpening { io_wall: integer, io_kind: integer, io_cx: float, io_cy: float, io_ax: float, io_ay: float, io_bx: float, io_by: float }",
+              "doc": "A door or a window in an inner wall: which wall (an index into the inner walls), its kind, and\nthe span it is drawn over, its kind's width about its centre on the wall's line."
+            },
+            {
+              "sig": "pub struct InnerWalls { in_rooms: integer, in_walls: vector<InnerWall>, in_opens: vector<InnerOpening>, in_lost: integer }",
+              "doc": "A structure's inner walls and the openings in them.  `in_lost` is how many marked edges had\none room on both sides: they bound no room and are no wall."
+            },
+            {
+              "sig": "pub fn cells_inner_walls(cells: HexSet, edges: EdgeSet, hint: integer = -1, sz: OpeningSizes = opening_sizes_default()) -> InnerWalls",
+              "doc": "The inner walls of `cells` as straight walls, from the edges marked between its cells.  `hint`\n(a heading, -1 for none) is asked for a room whose cells show no direction; `sz` gives a door's\nand a window's width.\n\nEach room's outline is solved (`cells_outlines`), and along each of its walls every unbroken\nstretch of edges that borders ONE other room is an inner wall on that wall's line — taken from\nthe room of the lower number, so each is found once.  Its extent is its edges' corners brought\nonto the line, and the wall's own corner where the stretch runs to an end of the wall.  A stretch of fewer than three edges is the turn of a corner, as on an outer\nwall, and no wall of its own."
+            },
+            {
+              "sig": "pub struct WallEdge { we_qa: integer, we_ra: integer, we_qb: integer, we_rb: integer, we_ak: integer, we_am: integer, we_bk: integer, we_bm: integer }",
+              "doc": "One edge of a boundary: the structure's cell (qa, ra) and the outside one (qb, rb), and its\ncorners from (ak, am) to (bk, bm) in doubled coordinates, the structure on the left."
+            },
+            {
+              "sig": "pub fn cells_loops(cells: HexSet) -> vector<vector<WallEdge>>",
+              "doc": "@FR-HW-Loops: every loop of an outline, a courtyard's and a block's too\nEvery loop of the boundary of `cells`, each in walking order with the cells on its left: the\nouter loop of each piece and one round each hole in it (a courtyard, the block a ring of road\ngoes round).  `hex_field::trace_edges`, an edge at a time: its loops, their order and starts."
+            },
+            {
+              "sig": "pub fn cells_boundary(cells: HexSet) -> vector<WallEdge>",
+              "doc": "The boundary of a structure of one piece without a courtyard: its first loop."
+            },
+            {
+              "sig": "pub fn cells_runs(turn: integer, b: const vector<WallEdge>) -> vector<vector<integer>>",
+              "doc": "The boundary cut into runs, one per straight wall, in order round the house.  A run shorter\nthan 2 edges is the turn of a corner, not a wall: it joins the run before it.\n@FR-HW-Runs: one run per straight wall; a run under two edges joins the one before"
+            },
+            {
+              "sig": "pub fn lattice_turned(k: integer, m: integer, steps: integer) -> (integer, integer)",
+              "doc": "Turned `steps` × 60° anticlockwise."
+            },
+            {
+              "sig": "pub fn cells_wall_tops(b: const vector<WallEdge>, run: const vector<integer>, h: integer) -> WallSurface",
+              "doc": "A TOPS wall (heading `h` even) through the run's edges.\n@FR-HW-Tops"
+            },
+            {
+              "sig": "pub fn cells_wall_sides(b: const vector<WallEdge>, run: const vector<integer>, h: integer) -> WallSurface",
+              "doc": "A SIDES wall (heading `h` odd) through the run's edges.\n@FR-HW-Sides"
+            },
+            {
+              "sig": "pub fn cells_wall(b: const vector<WallEdge>, run: const vector<integer>, h: integer) -> WallSurface",
+              "doc": "The straight wall through a run of wall edges running along heading `h`: a tops wall on an\neven heading, a sides wall on an odd one.\n@FR-HW-Straight: a wall's direction is its heading's step, exactly"
+            },
+            {
+              "sig": "pub fn cells_run_heading(turn: integer, b: const vector<WallEdge>, run: const vector<integer>) -> integer",
+              "doc": "The heading a run of the boundary travels along: the way most of its edges travel (`edge_travel`),\nas a heading of the house (`turn` for +u, three steps on for +v, and so on)."
+            },
+            {
+              "sig": "pub fn cells_axes(b: const vector<WallEdge>) -> integer",
+              "doc": "The axes a boundary's walls run along, read off the boundary itself: 0 for the headings 0, 3,\n6 and 9 (0°, 90°, …), 1 for 1, 4, 7 and 10, 2 for 2, 5, 8 and 11.  Each edge votes for the\nheading nearest the way the boundary travels round it (`CELLS_AROUND` edges either side); the axes\nwith the most votes win, and -1 answers a tie: cells that show no direction (the smallest\nhouse, one hex and its six neighbours, is the same seven cells at every angle).  Exact: a\nheading step is √3 or 3 long, so the projections compare as squares, scaled by 9 or 3.\n@FR-HW-Axes, @FR-HX-Size: the axes read off the cells; a tie is cells that show no direction"
+            },
+            {
+              "sig": "pub struct CellWalls { cw_cells: HexSet, cw_edges: EdgeSet, cw_boundary: vector<WallEdge>, cw_runs: vector<vector<integer>>, cw_walls: vector<WallSurface>, cw_kinds: vector<integer>, cw_corners: vector<(float, float)> }",
+              "doc": "A structure as built from its cells: the cells, its thin walls (an `EdgeSet` over the cells'\nwindow and a cell round it, every boundary edge of material `wall_mat`), the boundary in\nwalking order, the runs (each a list of indices into the boundary, in order round the\nstructure), a surface and a kind per run, and the corners (corner i is where wall i meets\nwall i + 1, in world units)."
+            },
+            {
+              "sig": "pub fn cells_no_marks(cells: HexSet) -> EdgeSet",
+              "doc": "An edge set over the cells' window and a cell round it, with nothing marked."
+            },
+            {
+              "sig": "pub fn cells_built(cells: HexSet, wall_mat: integer, hint: integer = -1) -> CellWalls",
+              "doc": "@FR-HX-Cells, @FR-HX-Editor: the walls from the cells alone, no plan and no angle\nA structure from its cells alone: the thin walls, the boundary, the axes it runs along, a run\nper straight wall, the wall solved for each and the corners.  The axes are read off the\ncells; `hint` (a heading, -1 for none) is asked only when the cells show no direction.  One\npiece without a courtyard, big enough for its cells to carry its walls (@FR-HX-Size);\n`cells_outlines` takes anything."
+            },
+            {
+              "sig": "pub struct CellOutline { co_boundary: vector<WallEdge>, co_walls: vector<WallSurface>, co_corners: vector<(float, float)>, co_runs: vector<vector<integer>> = [] }",
+              "doc": "One loop of an outline drawn as straight walls: its boundary, its walls (in order round it)\nand their corners (corner i where wall i meets wall i + 1, world units)."
+            },
+            {
+              "sig": "pub fn cells_outline(b: const vector<WallEdge>, hint: integer = -1) -> CellOutline",
+              "doc": "@FR-HW-Step: two walls in a row that run the same way are joined by a step\nA loop's straight walls, as `cells_built` draws a house's, with one thing more: where two walls\nin a row run along the same axis (a street stepping over by a row, a lane's dead end), a short\nwall across joins them, through the midpoint of the edge where the boundary changes row, so\nevery corner is a right angle and the step's line lies between two hex centres.  None (no walls) for a loop of fewer than three walls: too small\nto carry walls (HX-Size)."
+            },
+            {
+              "sig": "pub fn cells_split_by_line(b: const vector<WallEdge>, run: const vector<integer>, h: integer) -> vector<vector<integer>>",
+              "doc": "@FR-HW-Step: a run is cut where its line steps over by a row\nA run cut where the line it runs along steps over: along a tops wall each edge's midpoint is on\nthe line, along a sides wall each slanted connector's is, so where that midpoint moves to\nanother row (and stays there for two edges or more), a new part begins.  A single edge off the\nline (the next wall's, caught at a corner) stays with its part, and so does a part of fewer\nthan three edges at either end of the run."
+            },
+            {
+              "sig": "pub fn cells_outlines(cells: HexSet, hint: integer = -1) -> vector<CellOutline>",
+              "doc": "Every loop of `cells` as straight walls (`outline_of`): a structure with courtyards, a road\nnetwork with the blocks it goes round."
+            },
+            {
+              "sig": "pub struct Surface { su_z: float, su_nx: float, su_ny: float, su_nz: float, su_host: integer }",
+              "doc": "The surface under a point: its height, its normal (unit, up), which host it is."
+            },
+            {
+              "sig": "pub struct DetailWall { dw_surf: integer, dw_thick: float }",
+              "doc": "A wall a detail may stand on: its straight surface (in the context's `Surfaces`, its middle line)\nand its thickness."
+            },
+            {
+              "sig": "pub struct Placed { pd_kind: integer, pd_on: integer, pd_x: float, pd_y: float, pd_z: float, pd_nx: float, pd_ny: float, pd_w: float, pd_h: float, pd_d: float, pd_wall: integer, pd_mat: integer, pd_mat2: integer, pd_v: vector<float>, pd_m: vector<integer> }",
+              "doc": "A placed detail: its kind (an index into the kinds), what it stands on (`ON_*`), where — a point on\nits wall's line, on the roof's wall line, or the item's foot — and the floor or ground height it\nstarts from, which way (a wall's outward side, an item's turn), its sizes (width, height, depth),\nthe wall it stands on (in the context's walls, -1 for none), its two materials (what is inside it —\na leaf, glass, the item's own — and its frame), the values of its kind's own parameters (`pd_v`, in\nthe order the kind names them, `DetailKind.dk_params`: set them by name with `detail_set`; one not\ngiven is its default) and its materials past the second (`pd_m`, `detail_set_mat`)."
+            },
+            {
+              "sig": "pub struct Anchor { an_detail: integer, an_name: text, an_x: float, an_y: float, an_z: float }",
+              "doc": "A point a detail offers others, by name: a door's head, a beam's end, a stair's edge."
+            },
+            {
+              "sig": "pub struct DetailCtx { dc_surfaces: hex_edge::Surfaces, dc_walls: vector<DetailWall>, dc_track: hex_way::Track, dc_peak: float, dc_slope: float, dc_anchors: vector<Anchor> }",
+              "doc": "What a detail may read beside the surface under a point: the walls it may stand on, the roof —\n`hex_roof::roof_ridge`'s, a track of ridges, its peak and its slope — and, while its faces are\nasked for, the anchors every detail offered."
+            },
+            {
+              "sig": "pub struct DetailOut { do_quads: hex_edge::Quads, do_features: hex_edge::Features, do_roof: hex_roof::RoofDetails, do_holes: hex_roof::RoofFaces, do_anchors: vector<Anchor>, do_feature: vector<integer>, do_roof_detail: vector<integer>, do_quad_from: vector<integer>, do_guards: vector<Guard> }",
+              "doc": "Where details write: the faces they add, the wall openings they cut (a host's `hex_edge` features),\nthe roof's gaps they cut (its `hex_roof` details), the floors' openings they cut (a stair's well, a\nhatch: each a convex face at the height of the floor it opens, which the caller cuts from that floor\nwith `hex_roof::roof_plane_faces`), the anchors they offer, the lines a walk meets in place of the\nbalustrades they add (`balustrade_quads`: a caller stops a walk at each); and, a placed detail at a\ntime, its feature and its roof detail (-1 for none) and the first of its faces (they run to the next\ndetail's first, the last to `do_quads.qd_n`) — so a caller lays its pictures, or names what it points\nat, a detail at a time."
+            },
+            {
+              "sig": "pub struct Param { pm_name: text, pm_default: float, pm_least: float, pm_most: float }",
+              "doc": "A parameter of a kind: its name, its value when a placed detail gives none, and the least and the\nmost it may be — a value past them is held to them, and `details_check` says so."
+            },
+            {
+              "sig": "pub fn param(name: text, default: float, least: float, most: float) -> Param",
+              "doc": "A parameter named `name`, `default` when not given, from `least` to `most`."
+            },
+            {
+              "sig": "pub struct DetailKind { dk_name: text, dk_reach: float, dk_cut: fn(const DetailCtx, fn(float, float) -> Surface, const Placed, integer, DetailOut), dk_add: fn(const DetailCtx, fn(float, float) -> Surface, const Placed, integer, DetailOut), dk_params: vector<Param>, dk_mats: vector<text> }",
+              "doc": "A kind of detail: its name, how far its routines read round it (so a change builds again only the\nchunks within reach), the routine that cuts and the routine that adds; its own parameters, so an\neditor can list them and a placed detail can give them by name; and what its materials are, by name\n(the first `pd_mat`, the second `pd_mat2`, the rest `pd_m`).  Each routine is given the context, the\nsurface under a point (the caller's routine), the placed detail — every parameter of its kind in\n`pd_v`, a default where none was given, each held to its range — its number and the buffers."
+            },
+            {
+              "sig": "pub fn detail_out_new() -> DetailOut",
+              "doc": "Empty buffers."
+            },
+            {
+              "sig": "pub fn placed(kind: integer, on: integer, x: float, y: float, z: float, nx: float, ny: float, w: float, h: float, d: float, wall: integer, mat: integer, mat2: integer) -> Placed",
+              "doc": "A placed detail."
+            },
+            {
+              "sig": "pub fn detail_set(kinds: const vector<DetailKind>, p: Placed, name: text, v: float) -> boolean",
+              "doc": "The detail's parameter `name` — its kind's — set to `v`: false, and nothing set, when its kind has\nno parameter by that name."
+            },
+            {
+              "sig": "pub fn detail_set_mat(kinds: const vector<DetailKind>, p: Placed, name: text, m: integer) -> boolean",
+              "doc": "The detail's material `name` — its kind's — set to `m`: false, and nothing set, when its kind has\nno material by that name."
+            },
+            {
+              "sig": "pub fn detail_mat(p: const Placed, i: integer) -> integer",
+              "doc": "The detail's material `i` (its kind's `dk_mats` names them): 0 `pd_mat`, 1 `pd_mat2`, past them\n`pd_m`; 0 for one not given."
+            },
+            {
+              "sig": "pub fn cuts_nothing(_c: const DetailCtx, _under: fn(float, float) -> Surface, _p: const Placed, _i: integer, _out: DetailOut)",
+              "doc": "A routine that cuts nothing (an item, a detail that only adds)."
+            },
+            {
+              "sig": "pub fn details_cut(kinds: const vector<DetailKind>, ctx: DetailCtx, under: fn(float, float) -> Surface, ds: const vector<Placed>, out: DetailOut)",
+              "doc": "The first pass: every placed detail's cuts and anchors, in order; the anchors are then in the\ncontext for the second.  The caller draws the hosts with `out.do_features`, `out.do_roof` and\n`out.do_holes`."
+            },
+            {
+              "sig": "pub fn details_add(kinds: const vector<DetailKind>, ctx: const DetailCtx, under: fn(float, float) -> Surface, ds: const vector<Placed>, out: DetailOut)",
+              "doc": "The second pass: every placed detail's faces, in order, into `out.do_quads`."
+            },
+            {
+              "sig": "pub fn details_check(kinds: const vector<DetailKind>, ctx: DetailCtx, under: fn(float, float) -> Surface, ds: const vector<Placed>) -> vector<text>",
+              "doc": "@FR-HD-Check: a detail keeps within its reach, draws faces with area, and nothing twice in one place\nWhat the placed details break, each kind checked as the composition would run it — every detail's\ncuts, then every detail's faces — and each detail's faces then on their own: a line a fault, none\nwhen every detail keeps the rules.  A face with a corner further on the plan from its detail's point\nthan its kind's reach (a change there would not build it again); a face of no area; two of its\nfaces in one place once its own faces are composed (a piece of it reaching into another, which\n`hex_edge::quads_compose` cannot take away).  A game checks its own kinds with it, as the library\nchecks its."
+            },
+            {
+              "sig": "pub fn door_kind() -> DetailKind",
+              "doc": "A door on a wall (`ON_WALL`): its opening cut from the wall from `pd_z` up `pd_h`, `pd_w` wide about\nits point; its frame (`pd_mat2`) and its leaf (`pd_mat`) standing open; its head offered as \"head\"."
+            },
+            {
+              "sig": "pub fn window_kind() -> DetailKind",
+              "doc": "A window on a wall (`ON_WALL`): its opening from `pd_z` up `pd_h` (its sill to its head); its frame,\nglazing bars and sills (`pd_mat2`), its glass (`pd_mat`); its head offered as \"head\"."
+            },
+            {
+              "sig": "pub fn gable_kind() -> DetailKind",
+              "doc": "A gable over a wall (`ON_ROOF`): `hex_roof`'s `DETAIL_GABLE` at its point on the wall's outer face,\noutward (`pd_nx`, `pd_ny`), `pd_w` wide and `pd_h` high, its roof running `pd_d` past the wall; it\ncuts its gap in the roof's eaves and adds its slopes and valleys (`pd_mat`).  With `pd_mat2` it is\ncoped: a stone top of that material over the wall (`pd_wall`) along its slopes — its parameters\n`cope_high`, `cope_out` and `kneeler` (`COPE_*` when not given) — its roof then usually running no\nway past the wall (`pd_d` 0), stopping under the coping."
+            },
+            {
+              "sig": "pub fn chimney_kind() -> DetailKind",
+              "doc": "A chimney (`ON_ITEM`): an item standing on the surface under it — the roof, as the tile set has it —\nsquare, `pd_w` a side, its sides square to (`pd_nx`, `pd_ny`), each side down to the surface under\nits corners so its foot follows the slope, its top `pd_h` over the highest of them (`pd_mat`)."
+            },
+            {
+              "sig": "pub fn stair_steps(h: float, d: float) -> (integer, float, float)",
+              "doc": "@FR-HD-Stair: whole steps add up to the drop and the run, every step's front edge on the walk's slope\nA stair's steps for a drop `h` over a run `d`: how many — the drop in rises as near `STAIR_RISE` as\nwhole steps come, one at least — and each one's rise and going, so that together they make the drop\nand the run exactly."
+            },
+            {
+              "sig": "pub fn stair_height_at(p: const Placed, x: float, y: float) -> (boolean, float)",
+              "doc": "@FR-HD-Stair\nWhere a walk on stair p stands at (x, y): whether (x, y) is on it (between its top and its foot,\nbetween its right side and its guard), and the height there — the slope through its steps' front\nedges, from the floor at its top to the floor at its foot.  Never under a step's top and at most a\nrise over it, so a walk glides down the steps a stair shows."
+            },
+            {
+              "sig": "pub fn stair_kind() -> DetailKind",
+              "doc": "A stair down through a floor (`ON_GROUND`): placed at the middle of its top end (`pd_x`, `pd_y`) in\nthe floor at `pd_z`, going down along (`pd_nx`, `pd_ny`) `pd_h` over `pd_d`, `pd_w` wide, its right\nside against a wall.  It cuts its well from that floor (`do_holes`); it adds its steps (`stair_steps`,\n`pd_mat`), the slab under them, and a balustrade (`balustrade_quads`, `pd_mat2`, its lines in\n`do_guards`) along the well's left side and far end and raked down its steps.  A walk on it stands where `stair_height_at` says."
+            },
+            {
+              "sig": "pub fn ladder_kind() -> DetailKind",
+              "doc": "@FR-HD-Ladder: a ladder climbs to the floor over it through the hatch it cuts\nA ladder up through a floor (`ON_ITEM`): standing flat against a wall on the floor at `pd_z`, the\nmiddle of its foot on the wall's face at (`pd_x`, `pd_y`), climbed from the side (`pd_nx`, `pd_ny`)\nthe wall faces, `pd_w` wide, up `pd_h` to the floor over it.  It cuts that floor's hatch, from the\nwall `pd_d` out and `LADDER_HATCH` along it (`do_holes`); it adds its two rails, standing\n`LADDER_RAIL` over the hatch to hold on by, its rungs (`pd_mat`, part `PART_ITEM_CLIMB`), and a\nbalustrade round the hatch's three open sides (`pd_mat2`, its lines in `do_guards`)."
+            },
+            {
+              "sig": "pub struct WallSurface { ws_dk: integer, ws_dm: integer, ws_num_k: integer, ws_num_m: integer, ws_den: integer, ws_n: integer }",
+              "doc": "The averaged surface of one wall run.  Direction is exact integer; position is an exact\nrational held as `(num_k, num_m) / den`."
+            },
+            {
+              "sig": "pub fn surface_of(p: Plan, cells: HexSet, side: integer) -> WallSurface",
+              "doc": "THE DERIVATION.  Sum the edge vectors; sum the doubled midpoints.  Both are integer sums, so the\nsurface is exact before any float is involved.\n\nExample: @HXD-001"
+            },
+            {
+              "sig": "pub fn surface_heading(w: const WallSurface) -> integer",
+              "doc": "Which of the 12 HEADINGS is the mean direction an exact positive multiple of?  -1 if none.\n\nThis is the exactness claim: the averaged direction equals the nominal side direction EXACTLY,\nas an integer multiple of a heading step.  Any other value would mean the average had drifted\noff the lattice, which is what a fit would do and an average must not.\n\nPARALLEL, not an integer multiple, and not \"one component is zero\".  Both of those tests\nreject geometry that is exact:\n\n\"one component is zero\"   only 4 of the 12 headings have one — a side running NE is `(1,3)`,\nboth components non-zero and perfectly exact.  Failed 16 of 24.\n\"an integer multiple\"     the summed vector is `(0,14)` where the heading step is `(0,6)`;\nthe SUM over a run is not a whole number of steps.  Failed 12 of 24.\n\nWhat §6.1 actually claims is that the DIRECTION is exact — no residual perpendicular component —\nwhich is a zero CROSS PRODUCT against the heading step, in exact integers.  The magnitude is the\nrun's length and carries no claim.\n\nExample: @HXD-002"
+            },
+            {
+              "sig": "pub fn surface_is_exact(w: const WallSurface) -> boolean",
+              "doc": "Does this surface run along one of the exact headings?  An inexact one is still drawable\nbut cannot be reasoned about on the lattice, so ask before treating it as integer."
+            },
+            {
+              "sig": "pub fn surface_mean_x(w: const WallSurface) -> float",
+              "doc": "World position of the mean, and the unit perpendicular to the mean direction."
+            },
+            {
+              "sig": "pub fn surface_mean_y(w: const WallSurface) -> float",
+              "doc": "The surface's mean point in world y — the companion of `surface_mean_x`, and where a\nlabel or a normal is anchored."
+            },
+            {
+              "sig": "pub fn surface_dir(w: const WallSurface) -> (float, float)",
+              "doc": "The surface's direction as a unit vector in world units ((0, 0) for a surface of no edges)."
+            },
+            {
+              "sig": "pub fn surface_band_corners(p: Plan, cells: HexSet, side: integer) -> float",
+              "doc": "The perpendicular extent of the run's CORNERS about the mean line — the band of §6.2.\n\nExample: @HXD-001"
+            },
+            {
+              "sig": "pub fn surface_span(p: Plan, cells: HexSet, side: integer) -> (float, float, float, float)",
+              "doc": "── G2: THE WALL AS *ONE* QUAD ─────────────────────────────────────────────\n\n`G2` asks that every wall render as **one flat quad — its analytic surface — not the strip**.\nToday the shot draws the wall *as it is stored*: one strip per boundary edge, so a side that is\nnine edges long is nine quads that zigzag by the band `X47` measured.  The surface is already\nexact (direction exactly a heading, position an exact rational); what was missing is its EXTENT,\nso a renderer can emit the segment instead of the strip.\n\nThe span is the run's corners **projected onto the mean line**, taking the extremes.  The two\npoints returned lie ON the line by construction, so the quad the renderer builds from them has\nperpendicular spread exactly **0** — which is `G2`'s check — while the strip it replaces spreads\nby `surface_band_corners`.\n\nExample: @HXD-003"
+            },
+            {
+              "sig": "pub fn surface_fitted_spread(p: Plan, cells: HexSet, side: integer) -> float",
+              "doc": "The perpendicular spread of the FITTED quad's own corners about its line — `G2`'s check.  Both\nendpoints come off the line, so this is the number `eave_spread(fitted) = 0` names.  Measured\nrather than asserted, so that if the span ever stops lying on the line the gate says so.\n\n⚠ *EXACTLY* 0 IS A CLAIM ABOUT FLOATS, AND IT IS ORIENTATION-DEPENDENT.  The derivation above is\nexact — integer sums and rationals — but the span is projected through world coordinates, and on\nthe orientations where that arithmetic does not cancel the round trip costs an ulp.  Measured\nover 12 orientations x 4 sides: 32 read exactly 0 and 16 read 2.22e-16.  So `== 0.0` passes only\non the orientations it was tried on; what holds everywhere is the comparison that means\nsomething — flat against the STRIP's band, which is fifteen orders of magnitude larger.\n\nExample: @HXD-001"
+            },
+            {
+              "sig": "pub fn surface_miter(p: Plan, cells: HexSet, sa: integer, sb: integer) -> (float, float, boolean)",
+              "doc": "THE MITER POINT (`I-CORNER` part 4): where two adjacent fitted surfaces intersect.  This is the\ncorner the RENDER should use — each quad running miter-to-miter, so consecutive sides share an\nendpoint exactly and the outline closes with no gap.  That closure is the invariant, and it is\nexact.\n\n⚠ IT IS NOT THE `Plan`'S CORNER, and it never can be.  An earlier note here claimed the\nintersection *\"must land on the exact model corner, or the surfaces have drifted off the shape\nthey were fitted to\"* — a check nobody ran.  Measured, it misses by 0.47 world units on the 5x4\ncottage, and swept over plan sizes the miss is neither constant (0.465 .. 0.827) nor even\nconsistently outward.  The reason is structural rather than numerical: what these surfaces\nrecover is the face of the wall AS DRAWN, and the drawn footprint is the plan quantised to\ncells, so the recovered corner is an exact rational of the lattice while the plan's half-depth\nis an irrational multiple of `sqrt(3)/2`.  Two number systems that meet only at the origin.\n\nSo a caller must never diff a recovered outline against plan geometry, and must not try to\ncorrect for the offset either.  Use the recovered corner for anything that has to line up with\nwhat was drawn.\n\n`ok` is false when the two lines are parallel, which for adjacent sides of a closed form cannot\nhappen — so a false here is a real defect, not a degenerate input to be shrugged at.\n\nExample: @HXD-003"
+            },
+            {
+              "sig": "pub fn surface_meet(wa: WallSurface, wb: WallSurface) -> (float, float, boolean)",
+              "doc": "Where two surfaces' lines meet, in world units: `surface_miter` for surfaces that are not two\nsides of one `Plan` — the walls of a structure known only by its cells, an L's, a road's.\n`ok` is false when the lines are parallel."
+            },
+            {
+              "sig": "pub fn surface_quad(p: Plan, cells: HexSet, side: integer, nsides: integer) -> (float, float, float, float)",
+              "doc": "THE MITERED QUAD (`G2` + `I-CORNER` part 4): the side's segment running MITER TO MITER, so\nconsecutive sides share an endpoint exactly and the outline closes with no corner gap.  This is\nwhat a renderer should draw; `surface_span` (the projected extent) leaves the gaps the fitted\nrender made visible.\n\nExample: @HXD-003"
+            },
+            {
+              "sig": "pub fn surface_edge_span(p: Plan, cells: HexSet, side: integer, i: integer) -> (float, float, float, float)",
+              "doc": "One stored edge's INTERVAL along the fitted line — where edge `i` of the run projects onto the\nsurface.  This is what makes a feature renderable as `FEATURES` describes it: *\"a door is\n`[s0,s1]` along an exact straight or arc\"*, an interval on the analytic surface rather than a\nstored edge.  The renderer draws the wall as one quad (`surface_span`) and each feature as a\nsub-interval of it, so the zigzag never reaches the picture.\n\nExample: @HXD-006"
+            },
+            {
+              "sig": "pub fn surface_edge_mat(p: Plan, cells: HexSet, edges: EdgeSet, side: integer, i: integer) -> integer",
+              "doc": "The material on stored edge `i` of a side — so the renderer can find the features on a run\nwithout re-deriving the run's order."
+            },
+            {
+              "sig": "pub fn surface_band_mids(p: Plan, cells: HexSet, side: integer) -> float",
+              "doc": "The perpendicular extent of the MIDPOINTS about the mean line.  Not in §6.2, and it is not the\nsame as the corner band: on the east family the midpoints are exactly COLINEAR (0), while on the\nnorth family they span the full band — the row stagger, which the corners hide.\n\nExample: @HXD-001"
+            },
+            {
+              "sig": "pub fn surface_lsq_residual(p: Plan, cells: HexSet, side: integer) -> float",
+              "doc": "The scatter a LEAST-SQUARES formulation would have to threshold: the sum of squared\nperpendicular deviations of the midpoints from the derived mean line.  Averaging names the same\ngeometry as an exact band constant and has nothing to tune; this is the control that the\ndistinction is real rather than rhetorical.\n\nExample: @HXD-001"
+            },
+            {
+              "sig": "pub fn feature_t_num(sr: SideRun, i: integer, n: integer) -> integer",
+              "doc": "The exact `t` of stored edge `i`, as the numerator over `2n`: an odd integer in `1 .. 2n-1`.\n`sr_t` is a float only because `SideRun` holds it that way; the value is an exact rational and\nthis recovers the numerator without a tolerance being involved in the answer.\n\nExample: @HXD-006"
+            },
+            {
+              "sig": "pub fn feature_t_admissible(num: integer, n: integer) -> boolean",
+              "doc": "Is `num/2n` a legal feature position — an edge centre, i.e. an ODD numerator in range?"
+            },
+            {
+              "sig": "pub fn feature_find(p: Plan, cells: HexSet, edges: EdgeSet, side: integer, kind: integer) -> vector<integer>",
+              "doc": "Recover a feature from the field: the `t` numerators of every edge on `side` carrying `kind`,\nin ascending `t` order (C2's ordering, not the storage order).\n\nExample: @HXD-006"
+            },
+            {
+              "sig": "pub fn wall_edge_count(cells: HexSet, edges: EdgeSet) -> integer",
+              "doc": "How many boundary edges carry a wall material at all — the run's length, which a re-materialled\nfeature must leave UNCHANGED.  Deleting an edge instead is what fragments a run.\n\nExample: @HXD-005"
+            },
+            {
+              "sig": "pub fn draw_floor(p: Plan, cells: HexSet, types: Labels, floor_type: integer) -> integer",
+              "doc": "── 1. THE FLOOR ────────────────────────────────────────────────────────────\n\nThe massing is filled FIRST and walled second.  The comparison is inclusive, so the fill\nnever loses a column of cells to the structural tie: along u every cell-to-side distance is\nan exact multiple of sqrt(3)/2, which is exactly the default halfwidth, so a comparison of\nfloats sits on the last bit of a float for a whole column.\n\nSo it is made in whole numbers.  A cell's centre in the plan's frame is (k * sqrt(3)/2,\nm / 2) for whole k and m, and the plan is `wid` by `dep` steps: each is read off its float\nby rounding to the nearest, which a single's seven digits carry as surely as a double's\nsixteen, and `plan_holds` answers exactly.  An inclusive comparison of the floats\nthemselves (`<= bound + 0.000000001`) lost cells where a `float` is a single: a 1 x 9 plan\nturned 60 degrees filled 13 cells for 17."
+            },
+            {
+              "sig": "pub fn draw_walls(cells: HexSet, edges: EdgeSet, wall_mat: integer) -> integer",
+              "doc": "── 2. THE WALLS ────────────────────────────────────────────────────────────\n\nEvery edge between a cell of the region and one outside it.  Closed by construction,\nand it costs no floor at all: a 7.5 x 6.0 m cottage keeps all 27 of its cells, where\na wall drawn as a band of cells would eat 16 of them — 59% of the house.\n\nExample: @HXD-005"
+            },
+            {
+              "sig": "pub fn place_opening(p: Plan, cells: HexSet, edges: EdgeSet, side: integer, t: float, nedges: integer, kind: integer) -> integer",
+              "doc": "── 3. OPENINGS ─────────────────────────────────────────────────────────────\n\nA door is N EDGES centred at t, not a t-interval erased with a segment: erasing\nover-erases by ~halfwidth at EACH end (a 3.00 m interval opens 4.50 m of wall) and\nshrinking the segment over-corrects.  One hex edge is 1.0 world unit = 0.87 m of\nclear width — a real domestic door, which a cell-thick wall could not express at all.\n\nThe opening material REPLACES the wall material on those edges (the slot holds one).\nWith any kind but `OPEN_NONE` nothing is deleted, so the wall still fits as one run.\nReturns how many edges it wrote: fewer than `nedges` when the side is shorter.\n\nExample: @HXD-004"
+            },
+            {
+              "sig": "pub fn grow_ring(src: HexSet, dst: HexSet)",
+              "doc": "── 4. THE ROOF ─────────────────────────────────────────────────────────────\n\nOne ring of halo around the massing, because that ring is what makes the EAVE\ninterpolable: without it 38 of the 76 wall-edge samples face a cell with no stored\nheight, and the wall top has nothing to meet.\n\nExample: @HXD-007"
+            },
+            {
+              "sig": "pub fn draw_roof(p: Plan, cells: HexSet, hz: Heights, eave: float, pitch: float, hip_steps: integer)",
+              "doc": "A gable: the ridge runs along local u THROUGH the anchor and PAST both gable ends.\nStopping it at the wall makes the distance go radial past the tip, so the gable end\nrolls over like a cone quadrant — 0.43 units, 0.37 m of bulge.  A hip is the same\ncall with the ridge shortened; then the conical ends are the feature, not a defect.\n\nExample: @HXD-007"
+            },
+            {
+              "sig": "pub struct Ring { rg_x: float, rg_y: float, rg_r: float }",
+              "doc": "A circle on the plan: its centre and radius."
+            },
+            {
+              "sig": "pub fn ring_corners(rg: const Ring) -> (vector<float>, vector<float>)",
+              "doc": "The corners of ring `rg` at the angles an arc's wall breaks at (`hex_edge::ARC_PIECES` a turn,\nthe first at angle 0): a floor or a roof in a round wall meets its face exactly."
+            },
+            {
+              "sig": "pub fn ring_heading_ok(deg: float, step: float = 30.0) -> boolean",
+              "doc": "@FR-HD-Rings: a wall between rings runs on the headings, every 30°, or every 15° asked for\nWhether `deg` is a heading a straight wall between rings may run at: a multiple of `step`\ndegrees, where `step` is 30 (the lattice's twelve headings) or 15 (the twenty-four); any other\nstep admits none."
+            },
+            {
+              "sig": "pub fn ring_heading_normal(deg: float) -> (float, float)",
+              "doc": "The outward normal of a wall running at heading `deg` (degrees anticlockwise from +x), its inside\non its left: the heading turned a quarter clockwise."
+            },
+            {
+              "sig": "pub fn ring_crossing(rg: const Ring, n: (float, float), k: float, leaving: boolean) -> (float, float)",
+              "doc": "Where the line n·p = k crosses ring `rg`, the line run along its heading (n turned a quarter\nanticlockwise): `leaving` the later crossing, else the earlier — the touching point where the line\ntouches the ring.  The half chord comes from how far the line lies in from touching, `inset`,\nas inset·(2r − inset), not as r² less the line's distance squared, which near a touch is float\nnoise and its root far more; an inset within `RING_NEAR` of the sizes is a touch.  The line is to reach the\nring (`ring_run` and `shell_of_rings` see that it does); one that misses it answers the touching\npoint's foot."
+            },
+            {
+              "sig": "pub fn ring_reaches(rg: const Ring, n: (float, float), k: float) -> boolean",
+              "doc": "Whether the line n·p = k reaches ring `rg`: it lies no further from the ring's centre than its\nradius (`RING_NEAR` of the sizes allowed, a touch in float noise reaching it)."
+            },
+            {
+              "sig": "pub struct RingRun { rr_surf: integer, rr_out0: float, rr_out1: float, rr_in0: float, rr_in1: float, rr_why: text }",
+              "doc": "A straight wall between two rings: its surface (`hex_edge::surf_straight`, down the wall's middle)\nand its ends along it in `surf_param`'s measure, its + side (the outside) from `rr_out0` to\n`rr_out1`, its - side from `rr_in0` to `rr_in1` — `hex_edge::wall_quads`' out0, out1, in0, in1.\n`rr_why` empty when it was made, else what is wrong, and no surface."
+            },
+            {
+              "sig": "pub fn ring_run(sf: hex_edge::Surfaces, a: const Ring, b: const Ring, deg: float, k: float, thick: float, in_less: float = 0.0, step: float = 30.0) -> RingRun",
+              "doc": "@FR-HD-Rings\nThe straight wall `thick` thick from ring `a` to ring `b` along heading `deg` (`ring_heading_ok` at\n`step`), its outside on its right, its outer face on the line n·p = k (n `ring_heading_normal`):\nits surface in `sf` and its ends, where its outer face leaves ring a and meets ring b and its\ninner face does the same on the rings `in_less` smaller — 0 for a wall run into a tower's wall\n(both faces end on the circle down its middle), the wall's thickness for one mitred to an arc wall\nas thick (each face ends on its own face of the arc).  Names what is wrong instead: a heading off\nthe headings, a face that misses a ring, or ring b met before ring a is left."
+            },
+            {
+              "sig": "pub fn ring_seam(ats: const vector<float>) -> float",
+              "doc": "Where a whole ring's seam goes — where its measure along the arc starts and ends, which no opening\nmay cross (`hex_edge::wall_quads`) — given its doors' headings (degrees): opposite its one door, in\nthe middle of the widest gap between two doors in turn, or at 180° with none.  In degrees from\n-180 to 180."
+            },
+            {
+              "sig": "pub struct Shell { sh_surf: vector<integer>, sh_normal: vector<(float, float)>, sh_outer: vector<(float, float)>, sh_inner: vector<(float, float)>, sh_mid: vector<(float, float)>, sh_thick: float }",
+              "doc": "A building's shell: per wall of its outline (wall i runs from corner i - 1 to corner i), its\nsurface — the line down the wall's middle, or for an arc wall the circle — and its outward normal\n(an arc wall's at its middle); per corner (where wall i\nmeets wall i + 1), the walls' outer, inner and middle sides meeting; its walls' thickness."
+            },
+            {
+              "sig": "pub fn shell_of(sf: hex_edge::Surfaces, xs: const vector<float>, ys: const vector<float>, thick: float) -> Shell",
+              "doc": "@FR-HD-Shell: a building's outline is its outer walls' outer face, their thickness inside it\nThe shell of a building whose outline is (xs, ys), either way round, its walls `thick` thick:\neach wall a straight surface in `sf` half its thickness inside the outline, and its corners."
+            },
+            {
+              "sig": "pub fn shell_of_middle(sf: hex_edge::Surfaces, xs: const vector<float>, ys: const vector<float>, thick: float) -> Shell",
+              "doc": "@FR-HD-Shell\nThe shell of a building whose outline (xs, ys), either way round, runs down its walls' middle —\na plan drawn on the walls' centre lines, as a town laid out before its walls had a thickness —\nits walls `thick` thick, half of it each side: `shell_of` on that outline grown by half a wall."
+            },
+            {
+              "sig": "pub fn shell_of_cells(sf: hex_edge::Surfaces, cells: HexSet, unit: float, thick: float) -> Shell",
+              "doc": "@FR-HD-Shell\nThe shell of the building standing on `cells`: its outline the cells' (`cells_outlines`, the\nfirst loop — a building with a court has more, which this does not draw), `unit` the length of\na lattice world unit (a hex's corner from its centre; `hex_ground::ground_unit`)."
+            },
+            {
+              "sig": "pub fn shell_walls(sh: const Shell) -> vector<DetailWall>",
+              "doc": "The shell's walls as the details read them (`DetailCtx.dc_walls`): a detail on wall i of the\noutline names i."
+            },
+            {
+              "sig": "pub fn shell_wall_ends(sf: const hex_edge::Surfaces, sh: const Shell, i: integer) -> (float, float, float, float)",
+              "doc": "Wall i's ends along its surface (`surf_param`'s measure): its outer side from `.0` to `.1`, its\ninner side from `.2` to `.3`, the outer side running the surface's way — so each end is one mitre\nwith the next wall's.  An arc wall's ends run anticlockwise round it, the outer end past the start\nand, where the measure's seam lies between, a turn on."
+            },
+            {
+              "sig": "pub fn shell_wall_quads(q: hex_edge::Quads, sf: const hex_edge::Surfaces, f: const hex_edge::Features, sh: const Shell, i: integer, z: (float, float), mats: (integer, integer), tops: const vector<float> = []) -> integer",
+              "doc": "Wall i of the shell from `z.0` up to `z.1` — or, with `tops`, up to them (`shell_roof_tops`) — as\n`hex_edge::wall_quads` draws a wall, the openings `f` holds on its surface left out: of material\n`mats.0`, its face turned into the building of `mats.1`.  Answers how many quads were added."
+            },
+            {
+              "sig": "pub fn shell_roof_tops(sf: const hex_edge::Surfaces, sh: const Shell, i: integer, t: const hex_way::Track, peak: float, slope: float, details: const hex_roof::RoofDetails) -> vector<float>",
+              "doc": "@FR-HD-Shell: a wall rises to the roof over it\nWhere wall i's top runs under the roof `roof_ridge` makes of track `t` (`peak`, `slope`) with its\n`details`: the roof along the wall's outer face (`hex_roof::roof_ridge_profile`) as (t, z) pairs\nalong the wall's surface, in order — `shell_wall_quads`' `tops`.  None for an arc wall: its top\nstays level."
+            },
+            {
+              "sig": "pub fn shell_outline(sf: const hex_edge::Surfaces, sh: const Shell, side: float) -> (vector<float>, vector<float>)",
+              "doc": "The shell's outline on one side of its walls: their outer faces (`side` 1), their inner faces (-1)\nor their middles (0), from the first wall's start round to its corners in turn, and along an arc\nwall the corners at the angles it breaks at (`hex_edge::ARC_PIECES` a turn), so a floor on it meets\nthe wall's face exactly.  For a shell of straight walls, its corners."
+            },
+            {
+              "sig": "pub struct RingShell { rs_shell: Shell, rs_arc: vector<integer>, rs_from: vector<float>, rs_to: vector<float>, rs_why: text }",
+              "doc": "A shell round rings (`shell_of_rings`): the shell; per ring, the wall on it and the angles its\nouter face runs between, anticlockwise (radians, `rs_to` not short of `rs_from`); `rs_why` empty\nwhen it was made, else what is wrong, and no walls."
+            },
+            {
+              "sig": "pub fn shell_of_rings(sf: hex_edge::Surfaces, rgs: const vector<Ring>, sides: const vector<vector<float>>, ins: const vector<float>, thick: float, step: float = 30.0) -> RingShell",
+              "doc": "@FR-HD-Rings: a shell round rings is arcs on them and straight walls on the headings between\nThe shell of a building round the rings `rgs` — each the outer face of the wall on it, anticlockwise\nround the building — its walls `thick` thick: on each ring an arc, and from ring i to the next the\nstraight walls of `sides[i]`, each on a heading (`ring_heading_ok` at `step`): one heading, its line\nset `ins[i]` in from touching whichever of the two rings reaches less far out across it, the other\nstanding out past it and met where the line crosses it; or two, the first set in from touching ring i and the second from\ntouching the next, meeting at a corner.  Set in, a line meets its ring at a corner and the ring\nstands out past it.  The walls in turn: ring 0's arc, side 0's walls, ring 1's arc, …; each wall a\nshell's as `shell_of` gives, so `shell_wall_quads` draws it with its openings and its inside's\nmaterial.  Names what is wrong instead: a heading off the headings, two that are parallel, a side\nset in past its rings, lines that do not meet between their rings, or walls that do not go once\nround anticlockwise."
+            },
+            {
+              "sig": "pub fn polygon_quads(q: hex_edge::Quads, xs: const vector<float>, ys: const vector<float>, zs: const vector<float>, mat: integer, part: integer)",
+              "doc": "A face of any number of corners (xs, ys, zs) as quads of material `mat`, part `part`, facing the\nside its corners turn counter-clockwise seen from (`hex_edge::face_add`): four corners of a convex\nface one quad, so a picture is laid on it a tile at a time like a wall's."
+            },
+            {
+              "sig": "pub fn roof_faces_quads(q: hex_edge::Quads, rf: const hex_roof::RoofFaces, mat: integer, under: integer, edge: integer, part: integer)",
+              "doc": "`hex_roof`'s faces as quads (`polygon_quads`), part `part`: its own faces of `mat`, a\nthickness's undersides (`ROOF_UNDER`) of `under` and its bands (`ROOF_EDGE`) of `edge`."
+            },
+            {
+              "sig": "pub fn slab_quads(q: hex_edge::Quads, fit: hex_roof::RoofFit, xs: const vector<float>, ys: const vector<float>, holes: const hex_roof::RoofFaces, thick: float, mats: (integer, integer, integer))",
+              "doc": "@FR-HD-Shell: a floor is a slab less what the details opened in it\nA floor on the plane `fit` over the outline (xs, ys) — a shell's middle corners, so its edge runs\nin the walls — less every hole lying on it (`DetailOut.do_holes`: a stair's well, a hatch), a slab\n`thick` thick, of the materials `mats` — its top, its underside (a ceiling), its edges round the\noutline and its holes — all tops (`hex_edge::PART_TOP`)."
+            },
+            {
+              "sig": "pub struct Spiral { sp_x: float, sp_y: float, sp_newel: float, sp_r: float, sp_z0: float, sp_z1: float, sp_a0: float, sp_pitch: float }",
+              "doc": "A spiral stair: its newel's middle (`sp_x`, `sp_y`) and radius, how far its steps reach from that\nmiddle, the floor it starts from (`sp_z0`) and the one its last step reaches (`sp_z1`), the heading of\nits first step's front edge (radians, anticlockwise from east), and how far it rises in a whole turn\n— climbing anticlockwise seen from above when `sp_pitch` > 0, clockwise when < 0."
+            },
+            {
+              "sig": "pub fn spiral_steps(sp: const Spiral) -> (integer, float, float)",
+              "doc": "@FR-HD-Spiral: whole steps add up to the rise, every step's top under the walk's helix by at most a rise\nA spiral's steps: how many — the rise in rises as near `STAIR_RISE` as whole steps come, one at least\n— each one's rise, and the angle each turns (radians), so that together they rise from `sp_z0` to\n`sp_z1` while turning `sp_pitch` to a whole turn."
+            },
+            {
+              "sig": "pub fn spiral_height_at(sp: const Spiral, x: float, y: float, from: float) -> (boolean, float)",
+              "doc": "@FR-HD-Spiral\nWhere a walk on spiral sp stands at (x, y), its feet near height `from`: whether (x, y) lies on it —\nbetween its newel and its reach, within the angle it turns at some turn — and the height there: on the\nhelix a rise over its steps' front edges (the top of the step under the feet, and at most a rise over\nit), at the turn nearest `from`, never over `sp_z1`.  Off the stair before its first step and past its\nlast."
+            },
+            {
+              "sig": "pub fn spiral_landing(sp: const Spiral, z: float) -> float",
+              "doc": "The heading (radians) of the landing at height z — the middle of the step whose top is z, or, at\n`sp_z0`, of the floor just before the first step: a doorway to the floor at z is centred there."
+            },
+            {
+              "sig": "pub fn spiral_well(sp: const Spiral, margin: float) -> (vector<float>, vector<float>)",
+              "doc": "The well a floor is opened by where the stair passes it: the circle of the stair's reach and `margin`\nround its middle, its corners at the angles a wall on an arc breaks at (`hex_edge::ARC_PIECES` a\nturn, the first at angle 0), so a well's wall round it meets the floor's edge."
+            },
+            {
+              "sig": "pub fn spiral_add(q: hex_edge::Quads, sp: const Spiral, mat: integer)",
+              "doc": "@FR-HD-Spiral\nSpiral sp's steps and its newel, of material `mat`: step i a wedge from the newel out to `sp_r`\nbetween the headings `sp_a0` + i and i + 1 step angles (its outer end in pieces no wider than a wall\non an arc's), its top i + 1 rises over `sp_z0` (an item's top), its foot a rise and `STAIR_WAIST`\nunder that and never under `sp_z0` (an item's underside); the newel a post from `sp_z0` to `sp_z1`."
+            }
+          ],
+          "published": "2026-12-22T16:04:51Z"
         }
       }
     },
