@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-25T09:49:50Z",
+  "updated": "2026-12-25T17:09:44Z",
   "packages": {
     "cbor": {
       "description": "Signable canonical CBOR (RFC 8949), pure loft — canonical map-key ordering, full decode, byte-identical encode->decode->encode, native == wasm.",
@@ -110078,6 +110078,296 @@
             }
           ],
           "published": "2026-12-22T17:52:19Z"
+        }
+      }
+    },
+    "iter": {
+      "description": "Lazy iterator pipelines: `lazy_map`, `lazy_filter`, `take`, `zip`, `chunks`, `windows`, `group_runs` and more as methods on any cursor, answers like `any`, `first_where` and `largest`, and `combinations` / `permutations` of a vector — all auto-load on use.",
+      "homepage": "https://github.com/loft-lang/loft-libs-core/tree/main/iter",
+      "categories": [
+        "collections"
+      ],
+      "yanked": [],
+      "versions": {
+        "0.1.0": {
+          "url": "https://github.com/loft-lang/loft-libs-core/releases/download/iter-v0.1.0/iter-0.1.0.tar.gz",
+          "sha256": "b029cf89590910d255aa46581017636f9c37bb09efffa26f4292c76188431535",
+          "size": 16227,
+          "loft": ">=2026.12.20261224",
+          "api_compatible_with": "0.1.0",
+          "data_compatible_with": "0.1.0",
+          "subpath": "iter",
+          "deps": {},
+          "triggers": [
+            "lazy:const vector<T>",
+            "lazy_map:iterator<T>",
+            "lazy_filter:iterator<T>",
+            "reject:iterator<T>",
+            "filter_map:iterator<T>",
+            "inspect:iterator<T>",
+            "enumerate:iterator<T>",
+            "take:iterator<T>",
+            "skip:iterator<T>",
+            "take_while:iterator<T>",
+            "skip_while:iterator<T>",
+            "step_by:iterator<T>",
+            "chain:iterator<T>",
+            "zip:iterator<T>",
+            "zip_longest:iterator<T>",
+            "interleave:iterator<T>",
+            "intersperse:iterator<T>",
+            "cycle:iterator<T>",
+            "pairwise:iterator<T>",
+            "windows:iterator<T>",
+            "chunks:iterator<T>",
+            "group_runs:iterator<T>",
+            "running:iterator<T>",
+            "scan:iterator<T>",
+            "dedup:iterator<T>",
+            "unique:iterator<T>",
+            "flatten:iterator<vector<T>>",
+            "flat_map:iterator<T>",
+            "to_vector:iterator<T>",
+            "any:iterator<T>",
+            "all:iterator<T>",
+            "none:iterator<T>",
+            "first_where:iterator<T>",
+            "index_where:iterator<T>",
+            "nth:iterator<T>",
+            "last:iterator<T>",
+            "count:iterator<T>",
+            "count_if:iterator<T>",
+            "smallest:iterator<T>",
+            "largest:iterator<T>",
+            "min_by:iterator<T>",
+            "max_by:iterator<T>",
+            "total:iterator<T>",
+            "joined:iterator<T>",
+            "partition:iterator<T>",
+            "product:const vector<T>",
+            "combinations:const vector<T>",
+            "combinations_with_repeats:const vector<T>",
+            "permutations:const vector<T>",
+            "count_from:fn",
+            "repeat:fn",
+            "forever:fn",
+            "successors:fn"
+          ],
+          "api": [
+            {
+              "sig": "pub fn lazy<T>(self: const vector<T>) -> iterator<T>",
+              "doc": "The items of the vector `self`, one at a time: the way a vector enters a pipeline, as in\n`names.lazy().lazy_filter(is_long).take(3)`.  The vector is not copied: an item appended\nwhile the pipeline runs is given in its turn.  For any other collection write\n`x as iterator<T>`."
+            },
+            {
+              "sig": "pub fn count_from(start: integer = 0, step: integer = 1) -> iterator<integer>",
+              "doc": "`start`, `start + step`, `start + 2 * step` and so on, without end: the numbering for a\n`zip`, or a source for `take` and `take_while`.  Bound the pipeline that reads it."
+            },
+            {
+              "sig": "pub fn repeat<T>(item: T, times: integer) -> iterator<T>",
+              "doc": "`item`, `times` times; nothing when `times` is 0 or less."
+            },
+            {
+              "sig": "pub fn forever<T>(item: T) -> iterator<T>",
+              "doc": "`item` again and again, without end: the filler for a `zip` against a source that ends."
+            },
+            {
+              "sig": "pub fn successors<T>(first: T, step: fn(T) -> T?) -> iterator<T>",
+              "doc": "`first`, then `step(first)`, then `step` of that, until `step` answers null: a walk along\nanything that knows its successor — a parent link, a halving, a retry delay."
+            },
+            {
+              "sig": "pub fn lazy_map<T, U>(self: iterator<T>, f: fn(T) -> U) -> iterator<U>",
+              "doc": "`f` of each item, made when it is asked for.  The standard library's `map` answers a\nvector of every result; this answers the next result and stops there."
+            },
+            {
+              "sig": "pub fn lazy_filter<T>(self: iterator<T>, keep: fn(T) -> boolean) -> iterator<T>",
+              "doc": "The items `keep` accepts, tested when they are asked for."
+            },
+            {
+              "sig": "pub fn reject<T>(self: iterator<T>, drop: fn(T) -> boolean) -> iterator<T>",
+              "doc": "The items `drop` does not accept: `lazy_filter` with the test turned around."
+            },
+            {
+              "sig": "pub fn filter_map<T, U>(self: iterator<T>, f: fn(T) -> U?) -> iterator<U>",
+              "doc": "`f` of each item, leaving out the items `f` answers null for: a map and a filter in one,\nfor a conversion that can fail (`words.lazy().filter_map(|w| { w as integer })`)."
+            },
+            {
+              "sig": "pub fn inspect<T>(self: iterator<T>, look: fn(T)) -> iterator<T>",
+              "doc": "Each item, after `look` has seen it: a place to log or count in the middle of a pipeline\nwithout changing what flows through it."
+            },
+            {
+              "sig": "pub fn enumerate<T>(self: iterator<T>, start: integer = 0) -> iterator<(integer, T)>",
+              "doc": "Each item with its number, counted from `start`: `(0, a)`, `(1, b)`, …"
+            },
+            {
+              "sig": "pub fn take<T>(self: iterator<T>, n: integer) -> iterator<T>",
+              "doc": "At most the first `n` items.  Exactly `n` are taken from `self`, never one more, so\n`self` goes on where `take` stopped: `head = g.take(10).to_vector()` and the next\n`g#next` is the eleventh item."
+            },
+            {
+              "sig": "pub fn skip<T>(self: iterator<T>, n: integer) -> iterator<T>",
+              "doc": "The items after the first `n`."
+            },
+            {
+              "sig": "pub fn take_while<T>(self: iterator<T>, keep: fn(T) -> boolean) -> iterator<T>",
+              "doc": "The items up to the first one `keep` refuses.  That item has been taken from `self` to\nbe tested, and it is not given: a later step of `self` gives the item after it."
+            },
+            {
+              "sig": "pub fn skip_while<T>(self: iterator<T>, drop: fn(T) -> boolean) -> iterator<T>",
+              "doc": "The items from the first one `drop` refuses, onward.  `drop` is not asked again after\nthat."
+            },
+            {
+              "sig": "pub fn step_by<T>(self: iterator<T>, n: integer) -> iterator<T>",
+              "doc": "The first item and every `n`-th after it: `step_by(3)` of `0, 1, 2, …` is `0, 3, 6, …`.\nA step of 1 or less gives every item."
+            },
+            {
+              "sig": "pub fn chain<T>(self: iterator<T>, other: iterator<T>) -> iterator<T>",
+              "doc": "The items of `self`, then the items of `other`."
+            },
+            {
+              "sig": "pub fn zip<T, U>(self: iterator<T>, other: iterator<U>) -> iterator<(T, U)>",
+              "doc": "Pairs of the items at the same position, until the shorter side ends.  `self` is asked\nfirst: when `other` is the side that ends, one item of `self` has been taken that no\npair holds, and when `self` ends, `other` goes on where `zip` stopped."
+            },
+            {
+              "sig": "pub fn zip_longest<T, U>( self: iterator<T>, other: iterator<U>, fill_self: T, fill_other: U ) -> iterator<(T, U)>",
+              "doc": "Pairs of the items at the same position, until BOTH sides end: the side that ends first\nis filled with `fill_self` or `fill_other`."
+            },
+            {
+              "sig": "pub fn interleave<T>(self: iterator<T>, other: iterator<T>) -> iterator<T>",
+              "doc": "One item of `self`, one of `other`, and so on in turn; when one side ends the rest of\nthe other follows."
+            },
+            {
+              "sig": "pub fn intersperse<T>(self: iterator<T>, sep: T) -> iterator<T>",
+              "doc": "The items with `sep` between each two: `a, sep, b, sep, c`."
+            },
+            {
+              "sig": "pub fn cycle<T>(self: iterator<T>) -> iterator<T>",
+              "doc": "The items of `self` again and again, without end.  The first pass keeps every item, so\nthe memory used is the length of `self`; an empty `self` gives nothing."
+            },
+            {
+              "sig": "pub fn pairwise<T>(self: iterator<T>) -> iterator<(T, T)>",
+              "doc": "Each item with the one after it: `(a, b)`, `(b, c)`, `(c, d)`.  Fewer than two items\ngive nothing."
+            },
+            {
+              "sig": "pub fn windows<T>(self: iterator<T>, n: integer) -> iterator<vector<T>>",
+              "doc": "Every run of `n` items in a row, each one item further than the last: `windows(3)` of\n`1, 2, 3, 4` is `[1, 2, 3]`, `[2, 3, 4]`.  Fewer than `n` items, or an `n` of 0 or less,\ngive nothing.  Each window is a vector of its own."
+            },
+            {
+              "sig": "pub fn chunks<T>(self: iterator<T>, n: integer) -> iterator<vector<T>>",
+              "doc": "The items in vectors of `n`, the last one shorter when the items run out:\n`chunks(3)` of seven items is three vectors of 3, 3 and 1.  An `n` of 0 or less gives\nnothing."
+            },
+            {
+              "sig": "pub fn group_runs<T, K: Equatable>( self: iterator<T>, key: fn(T) -> K ) -> iterator<(K, vector<T>)>",
+              "doc": "Each run of items in a row that `key` answers alike, as the key and the run:\n`(\"a\", [apple, avocado])`, `(\"b\", [banana])`, `(\"a\", [apricot])`.  Only neighbours are\ngrouped, so sort by the key first for one group per key."
+            },
+            {
+              "sig": "pub fn running<T>(self: iterator<T>, f: fn(T, T) -> T) -> iterator<T>",
+              "doc": "The running result of `f` over the items: the first item, then `f` of that and the\nsecond, and so on — `running(|a, b| { a + b })` of `1, 2, 3, 4` is `1, 3, 6, 10`.\nWhere `reduce` answers the last of these, `running` gives each one."
+            },
+            {
+              "sig": "pub fn scan<T, U>(self: iterator<T>, init: U, f: fn(U, T) -> U) -> iterator<U>",
+              "doc": "The running result of `f` from `init`: `f(init, a)`, then `f` of that and `b`, and so on.\nWhere `running` stays in the items' own type, `scan` builds a value of another one —\n`scan(\"\", |line, word| { \"{line} {word}\" })` gives the line as it grows."
+            },
+            {
+              "sig": "pub fn dedup<T: Equatable>(self: iterator<T>) -> iterator<T>",
+              "doc": "The items with each run of equal neighbours reduced to its first: `1, 1, 2, 2, 1` gives\n`1, 2, 1`."
+            },
+            {
+              "sig": "pub fn unique<T: Equatable>(self: iterator<T>) -> iterator<T>",
+              "doc": "Each different item once, in the order of its first appearance.  Every item given is\nkept and compared with each later one, so the cost grows with the number of DIFFERENT\nitems: meant for tens or hundreds of them."
+            },
+            {
+              "sig": "pub fn flatten<T>(self: iterator<vector<T>>) -> iterator<T>",
+              "doc": "The items of each vector in turn: a walk of vectors as one walk of their items."
+            },
+            {
+              "sig": "pub fn flat_map<T, U>(self: iterator<T>, f: fn(T) -> vector<U>) -> iterator<U>",
+              "doc": "The items of `f` of each item, in turn: one item in, any number out."
+            },
+            {
+              "sig": "pub fn to_vector<T>(self: iterator<T>) -> vector<T>",
+              "doc": "Every remaining item, as a vector: where a pipeline ends when its whole answer is wanted."
+            },
+            {
+              "sig": "pub fn any<T>(self: iterator<T>, test: fn(T) -> boolean) -> boolean",
+              "doc": "Whether `test` accepts an item: the standard library's `any(v, test)`, over a cursor.\nStops at the first one it accepts, which is the last\nitem taken from `self`; false for no items."
+            },
+            {
+              "sig": "pub fn all<T>(self: iterator<T>, test: fn(T) -> boolean) -> boolean",
+              "doc": "Whether `test` accepts every item.  Stops at the first one it refuses; true for no\nitems."
+            },
+            {
+              "sig": "pub fn none<T>(self: iterator<T>, test: fn(T) -> boolean) -> boolean",
+              "doc": "Whether `test` accepts no item.  Stops at the first one it accepts; true for no items."
+            },
+            {
+              "sig": "pub fn first_where<T>(self: iterator<T>, test: fn(T) -> boolean) -> T?",
+              "doc": "The first item `test` accepts, or null when there is none: the search that can miss,\nread with `??` — `users.lazy().first_where(is_adult) ?? nobody`."
+            },
+            {
+              "sig": "pub fn index_where<T>(self: iterator<T>, test: fn(T) -> boolean) -> integer?",
+              "doc": "How many items come before the first one `test` accepts, or null when there is none."
+            },
+            {
+              "sig": "pub fn nth<T>(self: iterator<T>, n: integer) -> T?",
+              "doc": "The item with `n` items before it — `nth(0)` is the next one — or null when the items\nrun out first."
+            },
+            {
+              "sig": "pub fn last<T>(self: iterator<T>) -> T?",
+              "doc": "The last item, or null for no items."
+            },
+            {
+              "sig": "pub fn count<T>(self: iterator<T>) -> integer",
+              "doc": "The number of items left."
+            },
+            {
+              "sig": "pub fn count_if<T>(self: iterator<T>, test: fn(T) -> boolean) -> integer",
+              "doc": "The number of items `test` accepts: the standard library's `count_if(v, test)`, over a\ncursor."
+            },
+            {
+              "sig": "pub fn smallest<T: Ordered>(self: iterator<T>) -> T?",
+              "doc": "The smallest item, or null for no items; of equal ones, the first."
+            },
+            {
+              "sig": "pub fn largest<T: Ordered>(self: iterator<T>) -> T?",
+              "doc": "The largest item, or null for no items; of equal ones, the first."
+            },
+            {
+              "sig": "pub fn min_by<T, K: Ordered>(self: iterator<T>, key: fn(T) -> K) -> T?",
+              "doc": "The item whose `key` is smallest, or null for no items; of equal keys, the first."
+            },
+            {
+              "sig": "pub fn max_by<T, K: Ordered>(self: iterator<T>, key: fn(T) -> K) -> T?",
+              "doc": "The item whose `key` is largest, or null for no items; of equal keys, the first."
+            },
+            {
+              "sig": "pub fn total<T: Addable>(self: iterator<T>, init: T) -> T",
+              "doc": "`init` plus every item: `prices.lazy().total(0.0)`.  `init` is the answer for no items,\nand names the type of the sum."
+            },
+            {
+              "sig": "pub fn joined<T: Printable>(self: iterator<T>, sep: text = \", \") -> text",
+              "doc": "The items as one text with `sep` between each two, each written as `\"{item}\"` writes\nit."
+            },
+            {
+              "sig": "pub fn partition<T>(self: iterator<T>, test: fn(T) -> boolean) -> (vector<T>, vector<T>)",
+              "doc": "The items `test` accepts and the items it refuses, each in the order they came."
+            },
+            {
+              "sig": "pub fn product<T, U>(self: const vector<T>, other: const vector<U>) -> iterator<(T, U)>",
+              "doc": "Every pair of an item of `self` with an item of `other`, `self` varying slowest:\n`[1, 2].product([\"a\", \"b\"])` is `(1, a)`, `(1, b)`, `(2, a)`, `(2, b)`."
+            },
+            {
+              "sig": "pub fn combinations<T>(self: const vector<T>, r: integer) -> iterator<vector<T>>",
+              "doc": "Every way to pick `r` items of `self` keeping their order, each as a vector, in the\norder of the positions picked: `[\"a\", \"b\", \"c\"].combinations(2)` is `[a, b]`, `[a, c]`,\n`[b, c]`.  Items are told apart by position, not by value.  An `r` above the length, or\nbelow 0, gives nothing; an `r` of 0 gives the one empty pick."
+            },
+            {
+              "sig": "pub fn combinations_with_repeats<T>(self: const vector<T>, r: integer) -> iterator<vector<T>>",
+              "doc": "Every way to pick `r` items of `self` in non-decreasing position, an item allowed more\nthan once: `[\"a\", \"b\"].combinations_with_repeats(2)` is `[a, a]`, `[a, b]`, `[b, b]`.\nA negative `r`, or an empty `self` with `r` above 0, gives nothing."
+            },
+            {
+              "sig": "pub fn permutations<T>(self: const vector<T>, r: integer? = null) -> iterator<vector<T>>",
+              "doc": "Every ordering of `r` items of `self`, each as a vector, in the order of the positions\nused: `[1, 2, 3].permutations(2)` is `[1, 2]`, `[1, 3]`, `[2, 1]`, `[2, 3]`, `[3, 1]`,\n`[3, 2]`.  Without `r` every item is ordered: `n!` vectors for `n` items.  Items are\ntold apart by position, not by value.  An `r` above the length, or below 0, gives\nnothing."
+            }
+          ],
+          "published": "2026-12-25T17:09:44Z"
         }
       }
     }
