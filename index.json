@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-25T19:27:58Z",
+  "updated": "2026-12-26T03:45:17Z",
   "packages": {
     "cbor": {
       "description": "Signable canonical CBOR (RFC 8949), pure loft — canonical map-key ordering, full decode, byte-identical encode->decode->encode, native == wasm.",
@@ -3295,6 +3295,147 @@
             }
           ],
           "published": "2026-12-24T19:39:16Z"
+        },
+        "0.5.6": {
+          "url": "https://github.com/loft-lang/loft-libs-core/releases/download/crypto-v0.5.6/crypto-0.5.6.tar.gz",
+          "sha256": "73167c329850943376ba5f40c366e4d081a1b725530894927c31ee76d53ce530",
+          "size": 260733,
+          "loft": ">=2026.11.20261124",
+          "api_compatible_with": "0.3.2",
+          "data_compatible_with": "0.3.2",
+          "subpath": "crypto",
+          "deps": {},
+          "api": [
+            {
+              "sig": "pub fn sha256(data: text) -> text",
+              "doc": "SHA-256 hash of a string. Returns 64-char hex string."
+            },
+            {
+              "sig": "pub fn sha256_b64(data_b64: text) -> text",
+              "doc": "SHA-256 of the RAW BYTES decoded from base64 `data_b64`. Returns base64 of the\n32-byte digest, or \"\" when `data_b64` is not base64. Use this to hash arbitrary\nbyte strings (ciphertext, canonical CBOR) that are not valid UTF-8 and so cannot\nbe passed to `sha256` as text.\nExample: @CRY-001 — the two hashing doors: text in / hex out vs base64 both ways."
+            },
+            {
+              "sig": "pub fn hmac_sha256(key: text, data: text) -> text",
+              "doc": "HMAC-SHA256 of data with key. Returns 64-char hex string."
+            },
+            {
+              "sig": "pub fn constant_time_equal(a: text, b: text) -> boolean",
+              "doc": "Whether two texts are the same bytes, compared in a time that depends on their length only,\nnot on where they first differ.  Compare a MAC, a token or a digest with this, never with\n`==`, which answers sooner the earlier the bytes differ and so tells an attacker how much of\na guess was right.  A null text equals nothing.\nExample: @CRY-007 — checking a MAC a client sent."
+            },
+            {
+              "sig": "pub fn hmac_sha256_verify(key: text, data: text, mac_hex: text) -> boolean",
+              "doc": "Whether `mac_hex` is the HMAC-SHA256 of `data` under `key`, as `hmac_sha256` spells it (64\nlowercase hex characters), compared in constant time.\nExample: @CRY-007 — the one call that checks a MAC."
+            },
+            {
+              "sig": "pub fn base64_encode(data: text) -> text",
+              "doc": "Base64 encode a string."
+            },
+            {
+              "sig": "pub fn base64_decode(data: text) -> text",
+              "doc": "Base64 decode to text.  \"\" when `data` is not base64, or when its bytes are not\nUTF-8 — those are not text; `base64_to_bytes` reads them."
+            },
+            {
+              "sig": "pub fn base64url_encode(data: text) -> text",
+              "doc": "Base64url encode (JWT-safe, no padding)."
+            },
+            {
+              "sig": "pub fn ed25519_public_key(secret_key_b64: text) -> text",
+              "doc": "Derive the 32-byte public key (base64) from a 32-byte secret seed (base64)."
+            },
+            {
+              "sig": "pub fn ed25519_sign(secret_key_b64: text, message_b64: text) -> text",
+              "doc": "Sign the base64 `message` bytes with the 32-byte secret seed (base64).\nReturns the 64-byte signature, base64.\nExample: @CRY-002 — sign `base64_encode(msg)`; the bare text signs other bytes, silently."
+            },
+            {
+              "sig": "pub fn ed25519_verify(public_key_b64: text, message_b64: text, signature_b64: text) -> boolean",
+              "doc": "Verify a signature over the base64 `message` bytes under a public key.\nReturns true iff the signature is valid.\nExample: @CRY-002 — why a wrongly-spelled message still verifies against itself."
+            },
+            {
+              "sig": "pub fn ecdsa_p256_keygen() -> text",
+              "doc": "Generate a fresh 32-byte P-256 secret scalar (base64) from the OS CSPRNG."
+            },
+            {
+              "sig": "pub fn ecdsa_p256_public_key(secret_key_b64: text) -> text",
+              "doc": "Derive the 64-byte public key `x || y` (base64) from a 32-byte secret scalar (base64).\nExample: @CRY-003 — the three JOSE lengths (32 / 64 / 64) a caller should check."
+            },
+            {
+              "sig": "pub fn ecdsa_p256_sign(secret_key_b64: text, message_b64: text) -> text",
+              "doc": "Sign the base64 `message` bytes with the 32-byte secret scalar (base64).\nReturns the 64-byte `r || s` signature (base64), deterministic per RFC 6979.\nExample: @CRY-003 — signing twice answers identical bytes, and `r || s` is not DER."
+            },
+            {
+              "sig": "pub fn ecdsa_p256_verify(public_key_b64: text, message_b64: text, signature_b64: text) -> boolean",
+              "doc": "Verify an ES256 signature (64-byte `r || s`) over the base64 `message` bytes\nunder a 64-byte `x || y` public key.  Returns true iff the signature is valid."
+            },
+            {
+              "sig": "pub fn x25519_dh(secret_key_b64: text, public_key_b64: text) -> text",
+              "doc": "A secret key is a 32-byte X25519 scalar (base64); a public key is the\n32-byte u-coordinate (base64).  Returns the raw 32-byte shared secret\n(base64), or \"\" if either input is the wrong length or the public key is\nof small order (the result would be all zeros, RFC 7748 § 6.1).  Run the result\nthrough `hkdf_sha256` before using it as a key (RFC 7748 §6.1).\nExample: @CRY-004 — the DH output is keying material, not a key; and how to get a\npublic key out of a secret scalar (X25519 has no separate keygen)."
+            },
+            {
+              "sig": "pub fn hkdf_sha256(salt_b64: text, ikm_b64: text, info_b64: text, length: integer) -> text",
+              "doc": "Derive `length` bytes of output keying material from `ikm`, `salt`, and\n`info` (each base64).  An empty base64 `salt` selects the all-zero salt.\nReturns the base64 OKM, or \"\" if `length` exceeds 255*32 or is <= 0, or an\nargument is not base64.\nExample: @CRY-004 — `info` is what separates two keys from one shared secret."
+            },
+            {
+              "sig": "pub fn hkdf_extract(salt_b64: text, ikm_b64: text) -> text",
+              "doc": "HKDF-Extract (RFC 5869 §2.2): the 32-byte PRK (base64) HMAC-SHA256(salt, ikm).\nAn empty base64 `salt` selects the all-zero salt; \"\" when an argument is not\nbase64.  Use the Extract/Expand\nhalves directly (rather than `hkdf_sha256`) when a PRK is reused for several\nExpands or when an Extract output is itself the value you want (e.g. HPKE).\nExample: @CRY-004 — the split halves compose to exactly `hkdf_sha256`."
+            },
+            {
+              "sig": "pub fn hkdf_expand(prk_b64: text, info_b64: text, length: integer) -> text",
+              "doc": "HKDF-Expand (RFC 5869 §2.3) from an existing 32-byte PRK.  Returns `length`\nbytes of OKM (base64), or \"\" on a short PRK, length > 255*32, length <= 0, or\nan argument that is not base64."
+            },
+            {
+              "sig": "pub fn bytes_to_base64(bytes: vector<u8>) -> text",
+              "doc": "Standard base64 of a raw byte vector.  Empty vector -> \"\"."
+            },
+            {
+              "sig": "pub fn base64_to_bytes(b64: text) -> vector<u8>",
+              "doc": "Raw bytes from base64, standard or url-safe, padded or not, line breaks ignored.  Input that\nis not base64, or empty, -> empty vector.  Several texts give the same bytes: to compare or\ncache a value that arrived as base64, use `bytes_to_base64(base64_to_bytes(b64))`.\nExample: @CRY-001 — reading a decoded byte vector, and hashing non-UTF-8 bytes."
+            },
+            {
+              "sig": "pub fn aes256gcm_seal(key_b64: text, nonce_b64: text, aad_b64: text, plaintext_b64: text) -> text",
+              "doc": "Encrypt + authenticate `plaintext` under `key`/`nonce`, binding `aad`.\nReturns base64 of ciphertext WITH the 16-byte tag appended, or \"\" on bad\nkey/nonce length or an argument that is not base64.\nExample: @CRY-005 — the tag rides in the blob, and a fresh nonce per message."
+            },
+            {
+              "sig": "pub fn aes256gcm_open(key_b64: text, nonce_b64: text, aad_b64: text, ciphertext_b64: text) -> text",
+              "doc": "Verify + decrypt `ciphertext` (ciphertext||tag, base64) under `key`/`nonce`,\nbinding `aad`.  Returns the base64 plaintext, or \"\" on ANY authentication\nfailure — an empty result means the ciphertext/tag/aad did not verify.\nExample: @CRY-005 — \"\" is a failure signal, and an authentic empty plaintext gives it too."
+            },
+            {
+              "sig": "pub fn random_bytes(length: integer) -> text",
+              "doc": "Return `length` cryptographically secure random bytes (base64) from the OS\nRNG.  Returns \"\" for length <= 0.  Use for keys (32), nonces (12), salts."
+            },
+            {
+              "sig": "pub fn password_hash(password: text) -> text",
+              "doc": "The PHC string of the Argon2id hash of `password`, with a fresh random salt; \"\" when the\nsystem's random source fails.\nExample: @CRY-008 — store this text; check a login with `password_verify`."
+            },
+            {
+              "sig": "pub fn password_verify(password: text, stored: text) -> boolean",
+              "doc": "Whether `password` is the one `stored` (a `password_hash` text, or any Argon2id PHC string\nwithin the limits above) was made from.  False for anything that is not such a string.\nExample: @CRY-008"
+            },
+            {
+              "sig": "pub struct HpkeSealed { const enc: text, const ciphertext: text }",
+              "doc": "The result of `hpke_seal_base`: the KEM-encapsulated key `enc` and the AEAD\n`ciphertext` (ciphertext||16-byte-tag), both base64."
+            },
+            {
+              "sig": "pub fn hpke_seal_base(pk_r_b64: text, info_b64: text, aad_b64: text, pt_b64: text) -> HpkeSealed",
+              "doc": "HPKE SealBase (RFC 9180 §6.1): encrypt `pt` to recipient public key `pk_r`,\nbinding `info` (key-schedule context) and `aad` (per-message AAD).  Generates\na fresh ephemeral key, so each call's output differs.  All args/fields base64.\nReturns HpkeSealed { enc, ciphertext }; both \"\" on failure.\nExample: @CRY-006 — `enc` is fresh per call and must travel with the ciphertext."
+            },
+            {
+              "sig": "pub fn hpke_seal_base_deterministic(pk_r_b64: text, sk_e_b64: text, info_b64: text, aad_b64: text, pt_b64: text) -> HpkeSealed",
+              "doc": "Deterministic SealBase — TEST ONLY.  Uses the caller-supplied ephemeral\nsecret `sk_e_b64` instead of a random one, so the output is reproducible\nagainst an RFC 9180 known-answer vector.  Never use in production."
+            },
+            {
+              "sig": "pub fn hpke_open_base(sk_r_b64: text, enc_b64: text, info_b64: text, aad_b64: text, ct_b64: text) -> text",
+              "doc": "HPKE OpenBase (RFC 9180 §6.1): decrypt `ct` for recipient secret key `sk_r`\nusing the sender's `enc`, binding `info` and `aad`.  All args base64.  Returns\nthe base64 plaintext, or \"\" on ANY failure (bad enc/key or AEAD auth failure).\nExample: @CRY-006 — `info` AND `aad` must both match the sender's, or open gives \"\"."
+            },
+            {
+              "sig": "pub fn hpke_key_schedule_base_for_test(shared_secret_b64: text, info_b64: text) -> (text, text)",
+              "doc": "Expose the key-schedule outputs for KAT assertions — TEST ONLY.  Given a\nshared secret and base64 `info`, returns (key_b64, base_nonce_b64)."
+            },
+            {
+              "sig": "pub fn hpke_encap_deterministic_for_test(pk_r_b64: text, sk_e_b64: text) -> (text, text)",
+              "doc": "Expose deterministic Encap for KAT assertions — TEST ONLY.  Returns\n(shared_secret_b64, enc_b64)."
+            }
+          ],
+          "published": "2026-12-26T03:44:41Z"
         }
       }
     },
@@ -32953,6 +33094,69 @@
             }
           ],
           "published": "2026-12-22T17:52:27Z"
+        },
+        "0.1.14": {
+          "url": "https://github.com/loft-lang/loft-libs-assets/releases/download/glb-v0.1.14/glb-0.1.14.tar.gz",
+          "sha256": "534fd8576d5e8fe335d5dae184f718523bf5efb714cfbc1c13362a25505f22f7",
+          "size": 66344,
+          "loft": ">=2026.12.0",
+          "api_compatible_with": "0.1.0",
+          "data_compatible_with": "0.1.0",
+          "subpath": "glb",
+          "deps": {
+            "mesh3d": ">=0.1.4"
+          },
+          "api": [
+            {
+              "sig": "pub fn save_glb(m: Mesh, path: text)",
+              "doc": "Export a Mesh as a GLB 2.0 file.\nThe output file will contain POSITION, NORMAL, and TEXCOORD_0 vertex attributes\nplus triangle indices.  Readable by Blender, three.js, gltf-validator.\nExample: @GLB-001\nExample: @GLB-003\nExample: @GLB-004"
+            },
+            {
+              "sig": "pub fn save_scene_glb(sc: Scene, path: text)",
+              "doc": "Export a Scene as a GLB 2.0 file.\nAll meshes are packed into one BIN chunk; materials use pbrMetallicRoughness.\nExample: @GLB-002"
+            },
+            {
+              "sig": "pub struct GlbScene { scene: Scene, why: text }",
+              "doc": "What `load_scene_glb` read: the scene, or why it could not.  `why` is \"\" when the\nfile was read; otherwise the scene is empty and `why` names the first fault."
+            },
+            {
+              "sig": "pub struct GlbMesh { mesh: Mesh, why: text }",
+              "doc": "What `load_glb` read: every mesh of the file in one, or why it could not."
+            },
+            {
+              "sig": "pub fn load_scene_glb(path: text) -> GlbScene",
+              "doc": "The scene in the glb file at `path`: its meshes, materials and the nodes that draw\nthem, each at its world transform.  `why` says what stopped the read, \"\" when\nnothing did; cameras, lights, skins and animations are not read (see the header).\nExample: @GLB-010"
+            },
+            {
+              "sig": "pub fn load_glb(path: text) -> GlbMesh",
+              "doc": "The glb file at `path` as one mesh: every node's mesh moved to where the node\nstands, its normals turned with it — what a game draws a model with when it needs\nno parts of it apart.  A node that mirrors (a negative determinant) has its\ntriangles' corners swapped, so they still face out.  `why` as `load_scene_glb`'s.\nExample: @GLB-011"
+            },
+            {
+              "sig": "pub struct GlbTurn { joint: text, axis: Vec3, degrees: float }",
+              "doc": "A turn of one joint for `pose_glb`: the node named `joint` turned `degrees` about\n`axis`, a direction in the scene's axes (glTF's: +y up, a figure facing +z), through\nthe place the joint has in the pose so far — anticlockwise looking down the axis\ntowards it, as the right-hand rule turns.  The nodes under it turn with it; two turns\nof one joint are made in the order given."
+            },
+            {
+              "sig": "pub struct GlbRig { name: text, nodes: vector<GlbRigNode>, order: vector<integer>, skins: vector<GlbSkin>, pieces: vector<GlbPiece>, first: vector<integer>, end: vector<integer>, why: text }",
+              "doc": "What `load_rig_glb` read: the file's node tree, its skins and its meshes, or why it\ncould not (`why` as `load_scene_glb`'s; \"\" when the file was read)."
+            },
+            {
+              "sig": "pub fn load_rig_glb(path: text) -> GlbRig",
+              "doc": "The skinned figure in the glb file at `path`, to pose with `pose_glb`: its nodes with\ntheir own transforms and their parents, its skins (each joint's inverse bind matrix,\nthe identity when the file gives none), and each triangle primitive with the four\njoints and weights of each vertex.  A file without skins reads too, and poses as\n`load_glb` reads it.\nExample: @GLB-012"
+            },
+            {
+              "sig": "pub struct GlbPlace { at: Vec3, why: text }",
+              "doc": "Where a joint of a posed rig stands: `at`, in the scene's axes, or `why` it cannot be\ntold (as `pose_glb`'s, or a joint the rig does not have)."
+            },
+            {
+              "sig": "pub fn joint_glb(rig: const GlbRig, turns: const vector<GlbTurn>, joint: text) -> GlbPlace",
+              "doc": "Where the node named `joint` stands in the pose `turns` make — for placing a posed\nfigure by one of its joints (a seat under the hips, a hand on a rail).\nExample: @GLB-012"
+            },
+            {
+              "sig": "pub fn pose_glb(rig: const GlbRig, turns: const vector<GlbTurn>) -> GlbMesh",
+              "doc": "The figure of `rig` in the pose `turns` make, as one mesh in the scene's axes — what\n`load_glb` answers for the file, with the joints turned.  With no turns it is the pose\nthe file stands in.  A skinned vertex goes where its joints take it, each by its\nweight; an unskinned node's mesh goes where the node is.  `why` names a turn of a\njoint the rig does not have, or one with no axis, and is `rig.why` for a rig that did\nnot read.\nExample: @GLB-012"
+            }
+          ],
+          "published": "2026-12-26T03:44:53Z"
         }
       }
     },
@@ -47603,6 +47807,47 @@
             }
           ],
           "published": "2026-12-22T17:53:57Z"
+        },
+        "0.2.9": {
+          "url": "https://github.com/loft-lang/loft-libs-docs/releases/download/markdown-v0.2.9/markdown-0.2.9.tar.gz",
+          "sha256": "f044289279f0209c704a8a6093c00589db690a4152b2eb534dddce2ee2795099",
+          "size": 30412,
+          "loft": ">=2026.7.2",
+          "api_compatible_with": "0.1.0",
+          "data_compatible_with": "0.1.0",
+          "subpath": "markdown",
+          "deps": {},
+          "api": [
+            {
+              "sig": "pub fn html_escape(s: text) -> text",
+              "doc": "Escape the four HTML characters CommonMark specifies (`&`, `<`, `>`, and `\"`).\n\nCommonMark leaves `'` literal so prose (`It's`), code spans, and double-quoted\nattributes render without `&#x27;` noise.  That output is safe in element text\nand double-quoted attributes (`\"`), which is all `render` emits; for arbitrary\nHTML markup (including single-quoted attributes), use `html::escape_html`.\nExample: @MKD-003 — a single-quoted attribute is broken by the value's own `'`."
+            },
+            {
+              "sig": "pub fn render(source: text, base_dir: text, tag_url_prefix: text, image_url_prefix: text) -> text",
+              "doc": "Render markdown to HTML — the entry point, and the only one most callers need.\nThe three prefixes each switch off with `\"\"`, so the plainest possible call is\n`render(src, \"\", \"\", \"\")`; see the header for what each one turns on.\nExample: @MKD-001 — a non-empty `base_dir` routes relative links through `/file/`."
+            },
+            {
+              "sig": "pub fn slugify(heading: text) -> text",
+              "doc": "A heading's anchor id, by GitHub's rules — lower-cased, spaces to hyphens,\npunctuation dropped.  `render` puts this on every heading, so a caller\nbuilding its own table of contents uses this to get links that match."
+            },
+            {
+              "sig": "pub fn render_inline(src: text, base_dir: text, tag_url_prefix: text, image_url_prefix: text) -> text",
+              "doc": "Render only the INLINE constructs — bold, code, links, images — with no\nparagraph or block wrapper.  What a title, a table cell or a tooltip wants,\nwhere `render` would wrap the result in `<p>`."
+            },
+            {
+              "sig": "pub fn rewrite_link(url: text, base_dir: text) -> text",
+              "doc": "Resolve one relative URL the way a link in the body would be: joined onto\n`base_dir` and routed through `/file/`.  Absolute URLs and anchors are left\nalone — a scheme, an anchor, and a root-relative `/...` are all already\nabsolute.  For a caller that builds its own navigation and needs it to agree\nwith the links inside the rendered page.\nExample: @MKD-001"
+            },
+            {
+              "sig": "pub struct Heading { level: integer, text: text, slug: text }",
+              "doc": "One heading of a document: its level (1..6), its raw text, and its anchor slug."
+            },
+            {
+              "sig": "pub fn extract_headings(source: text) -> vector<Heading>",
+              "doc": "Extract every heading from `source` in source order — both\nATX (`# Title`) and setext (`Title\\n===` / `Title\\n---`).\nEach entry carries the level (1..6), the heading's plain\ntext (BEFORE inline rendering — the caller can pass it\nthrough render_inline if needed), and a GitHub-compatible\nslug (the same one the rendered headings get as `id=`).\n\nUseful for building an in-page table of contents: walk the\nreturned vector, indent by `level`, link each entry to\n`#<slug>`.\nExample: @MKD-002 — raw text, and the slug `render` puts on the heading."
+            }
+          ],
+          "published": "2026-12-26T03:45:17Z"
         }
       }
     },
@@ -53132,6 +53377,431 @@
             }
           ],
           "published": "2026-12-10T11:38:16Z"
+        },
+        "0.1.15": {
+          "url": "https://github.com/loft-lang/loft-libs-world/releases/download/hex_field-v0.1.15/hex_field-0.1.15.tar.gz",
+          "sha256": "5244b1165498cb03850662050a5afc8975bebea32d25aa8ab4744be9309bc4e4",
+          "size": 68586,
+          "loft": ">=2026.7.2",
+          "api_compatible_with": "0.1.1",
+          "data_compatible_with": "0.1.1",
+          "subpath": "hex_field",
+          "deps": {},
+          "api": [
+            {
+              "sig": "pub struct HexSet { hs_q0: integer, hs_r0: integer, hs_w: integer, hs_h: integer, hs_cells: vector<boolean>, hs_count: integer }",
+              "doc": "Occupancy over a BOUNDED CHUNK of hex coords: q in [hs_q0 .. hs_q0+hs_w),\nr in [hs_r0 .. hs_r0+hs_h).  Deliberately a chunk, not a global graph — every\nroutine here is O(chunk) and never walks an unbounded neighbourhood, so the same\ncode serves a 32x32 world chunk (plan #2) as serves a one-off tower window.\nAnything spanning chunks is traced per chunk (with a halo) and stitched; nothing\nhere assumes the form is centred, or that the world is reachable."
+            },
+            {
+              "sig": "pub struct VecMap { vm_k: vector<integer>, vm_m: vector<integer>, vm_start: vector<integer>, vm_loops: integer }",
+              "doc": "A vector map: loops concatenated, loop i occupying [vm_start[i], vm_start[i+1])."
+            },
+            {
+              "sig": "pub fn hexset_chunk(q0: integer, r0: integer, w: integer, h: integer) -> HexSet",
+              "doc": "A chunk anchored at (q0,r0), w x h cells.  THE primitive — everything else builds\non it, so no routine can accidentally depend on a global frame."
+            },
+            {
+              "sig": "pub fn hexset_new(w: integer) -> HexSet",
+              "doc": "Convenience: a window centred on the origin, radius `w`."
+            },
+            {
+              "sig": "pub fn hexset_q0(s: HexSet) -> integer",
+              "doc": "Step 1's window, read back.  A consumer that did not build the chunk asks it where it\nstarts and how far it runs, rather than carrying those four numbers alongside it."
+            },
+            {
+              "sig": "pub fn hexset_r0(s: HexSet) -> integer",
+              "doc": "The window's first `r`."
+            },
+            {
+              "sig": "pub fn hexset_w(s: HexSet) -> integer",
+              "doc": "How many `q` columns the window spans."
+            },
+            {
+              "sig": "pub fn hexset_h(s: HexSet) -> integer",
+              "doc": "How many `r` rows the window spans."
+            },
+            {
+              "sig": "pub fn hexset_get(s: HexSet, q: integer, r: integer) -> boolean",
+              "doc": "Step 2 read: is this cell filled?  Outside the window is `false`, not an error — a\ncaller may probe a neighbour that lies past the edge without guarding every call."
+            },
+            {
+              "sig": "pub fn hexset_set(s: HexSet, q: integer, r: integer, on: boolean)",
+              "doc": "Step 2 write: fill or clear one cell.  Clearing an interior cell is how a hole is made,\nand `trace` will emit it as its own negative loop.  Outside the window it does nothing."
+            },
+            {
+              "sig": "pub fn hexset_count(s: HexSet) -> integer",
+              "doc": "How many cells are filled.  The cheap half of the area round-trip: `12 * hexset_count`\nis what the traced outline must shoelace to, so this is the number a check compares."
+            },
+            {
+              "sig": "pub fn lattice_k(q: integer, r: integer) -> integer",
+              "doc": "Hex (q,r) -> exact integer lattice centre.  Matches hex_grid::hex_to_px scaled by\n(sqrt(3)/2, 1/2) — verified against the library before porting."
+            },
+            {
+              "sig": "pub fn lattice_m(_q: integer, r: integer) -> integer",
+              "doc": "The lattice `m` of hex (q,r) — the y half of the pair `lattice_k` gives the x of."
+            },
+            {
+              "sig": "pub fn nb_q(q: integer, r: integer, d: integer) -> integer",
+              "doc": "Neighbour (q,r) in direction d, odd-r offset.  Same SET as hex_grid::hex_neighbor."
+            },
+            {
+              "sig": "pub fn nb_r(_q: integer, r: integer, d: integer) -> integer",
+              "doc": "The neighbour's `r`, the companion of `nb_q`.  Walk both to step across the field."
+            },
+            {
+              "sig": "pub struct Heights { hz_q0: integer, hz_r0: integer, hz_w: integer, hz_h: integer, hz_z: vector<float> }",
+              "doc": "── HEIGHTS ─────────────────────────────────────────────────────────────────\n\nA per-CELL height, chunk-indexed exactly like a HexSet.  Everything before stairs got by\nwith height on the material (how tall a wall is); a staircase is the first thing that\nneeds the GROUND itself to have a z, because each step is a different floor.\n\nIt is deliberately a separate structure rather than a field on HexSet: most of the world\nis flat and should not pay for a height it never reads, and a height field is derived\n(from a way, a contour, a terrace) exactly as the edge field is."
+            },
+            {
+              "sig": "pub fn heights_new(q0: integer, r0: integer, w: integer, h: integer) -> Heights",
+              "doc": "A height per cell over the same window shape a HexSet uses, so the two index alike.\nAttach one when the field needs elevation as well as occupancy; every cell starts 0.0."
+            },
+            {
+              "sig": "pub fn height_set(f: Heights, q: integer, r: integer, z: float)",
+              "doc": "Set one cell's height.  Outside the window it does nothing, matching `hexset_set`."
+            },
+            {
+              "sig": "pub fn height_get(f: const Heights, q: integer, r: integer) -> float",
+              "doc": "One cell's height, or 0.0 outside the window — probe a neighbour without guarding."
+            },
+            {
+              "sig": "pub struct Labels { lb_q0: integer, lb_r0: integer, lb_w: integer, lb_h: integer, lb_v: vector<integer> }",
+              "doc": "── LABELS ──────────────────────────────────────────────────────────────────\n\nA per-CELL integer, chunk-indexed exactly like Heights.  Heights answers \"how high is\nthis cell\"; Labels answers \"whose is it\".  Plan #9 (canopy-first trees) needs the second\nbecause a canopy is a PARTITION under competition rather than a stamped footprint — the\nassignment is the output, not a tie-break.\n\n-1 means unowned, which is a real state: a cell no crown reaches belongs to nobody."
+            },
+            {
+              "sig": "pub fn labels_new(q0: integer, r0: integer, w: integer, h: integer) -> Labels",
+              "doc": "An integer label per cell over a HexSet-shaped window: region ids, materials, owners.\nUnset cells read -1, which is why -1 is not a usable label."
+            },
+            {
+              "sig": "pub fn label_set(f: Labels, q: integer, r: integer, v: integer)",
+              "doc": "Label one cell.  Outside the window it does nothing."
+            },
+            {
+              "sig": "pub fn label_get(f: const Labels, q: integer, r: integer) -> integer",
+              "doc": "One cell's label, or -1 when unset or outside the window."
+            },
+            {
+              "sig": "pub fn hex_at(px: float, py: float) -> (integer, integer)",
+              "doc": "World point -> the cell that contains it.  The exact inverse of the centre map\n(lattice_k / lattice_m), by the standard axial-fractional + cube-round route.  Gated two\nways in sighttest: it must round-trip every cell of a chunk, and it must agree cell for\ncell with hex_grid::px_to_hex, which is the canonical convention this whole plan follows.\nExample: @HXL-006"
+            },
+            {
+              "sig": "pub fn sub_of_x(x: float) -> integer",
+              "doc": "A world x in sub-steps, to the nearest one (an exact half away from zero)."
+            },
+            {
+              "sig": "pub fn sub_of_y(y: float) -> integer",
+              "doc": "A world y in sub-steps, to the nearest one."
+            },
+            {
+              "sig": "pub fn sub_x(sx: integer) -> float",
+              "doc": "A sub-step x back in world units — for drawing, never for deciding."
+            },
+            {
+              "sig": "pub fn sub_y(sy: integer) -> float",
+              "doc": "A sub-step y back in world units."
+            },
+            {
+              "sig": "pub fn cube_round_frac(nx: integer, nz: integer, d: integer) -> (integer, integer)",
+              "doc": "Cube rounding of the fractional cube point `(nx, -nx - nz, nz) / d`, in whole numbers:\neach coordinate to its nearest whole number, an exact half away from zero; if the three\nthen no longer sum to zero, x is recomputed when its residual is strictly the largest, else\ny when its residual is strictly larger than z's, else z.  That is `hex_at`'s rule without\nthe float.  Answers the cube x and z.  `d` is positive and `2 * |n| + d` fits an integer."
+            },
+            {
+              "sig": "pub fn cell_at_sub(sx: integer, sy: integer) -> (integer, integer)",
+              "doc": "Sub-step point -> the cell that contains it, in whole numbers: `hex_at` without a float.\nA point on an edge or a corner goes to the cell the tie rule of `cube_round_frac` names —\neach cube coordinate rounded away from zero — which for the six edges of cell (0, 0) is\nthe neighbour.  It is not translation-invariant: elsewhere an edge may go either way."
+            },
+            {
+              "sig": "pub fn corner_k(i: integer) -> integer",
+              "doc": "Corner i of a cell, as an offset from its lattice centre.  Ordered so consecutive\ncorners bound one edge; index matches the Python CORNER table exactly.\nCANONICAL corner order — this is hex_grid::hex_corner_offset / worldmesh.loft's\nhex_lat_offset (the watertight instanced floor depends on it), in exact lattice\nunits.  Do NOT invent another ordering: downstream code reads corner i by index."
+            },
+            {
+              "sig": "pub fn corner_m(i: integer) -> integer",
+              "doc": "Corner i's lattice `m` offset from the centre — the companion of `corner_k`.  Together\nthey are the six offsets every traced vertex is built from, in the order `trace` emits."
+            },
+            {
+              "sig": "pub fn form_hexdisk(w: integer, n: integer) -> HexSet",
+              "doc": "Steps 1 and 2 in one call: a window of radius `w` holding a disc of radius `n`.  The\nquickest way to get something traceable when the shape itself is not the point."
+            },
+            {
+              "sig": "pub fn hexdisk_into(s: HexSet, cq: integer, cr: integer, n: integer)",
+              "doc": "Fill a hex-distance disk centred anywhere INTO an existing chunk.  Cells outside the\nchunk are simply not written — the caller decides the halo.  This is the chunk-local\nform of form_hexdisk and the one a world chunk actually uses."
+            },
+            {
+              "sig": "pub fn hex_dist(q1: integer, r1: integer, q2: integer, r2: integer) -> integer",
+              "doc": "Hex distance on odd-r offset, via cube coords."
+            },
+            {
+              "sig": "pub fn form_circle(w: integer, radius: float) -> HexSet",
+              "doc": "Euclidean disk: the hex CENTRE must lie within `radius` world units of the origin.\nCompared in squared lattice units to keep it integer until the final test.\n\n⚠ `radius` IS NOT IN HEX STEPS.  A world unit here is the one the lattice defines —\nx = k·√3/2, y = m/2 — in which a hex has CIRCUMRADIUS 1 and two neighbouring centres\nare √3 ≈ 1.732 apart.  So `form_circle(w, 3.0)` is 13 cells while `form_hexdisk(w, 3)`\nis 37: the same 3, two units, a factor of √3 between them.  To ask for n hex steps,\npass `n * 1.7320508075688772` — `form_circle(w, 2·√3)` and `form_hexdisk(w, 2)` are\nthe same 19 cells.\nExample: @HXL-005"
+            },
+            {
+              "sig": "pub fn form_octagon(w: integer, apothem: float) -> HexSet",
+              "doc": "Regular octagon, apothem `a`, one flat side on the world x-axis (canonical\norientation — an octagon is 8-fold symmetric and the grid is 6-fold, so the\norientation is FROZEN, not free).\n\n`apothem` is in the same lattice world units as `form_circle`'s radius — hex\ncircumradius 1, so a hex STEP is √3 — not in hex steps.\nExample: @HXL-005"
+            },
+            {
+              "sig": "pub fn wall_count(s: HexSet) -> integer",
+              "doc": "How many filled cells touch an empty one or the window edge — the form's perimeter in\ncells.  Useful before tracing, when a cost or a bound depends on the boundary size."
+            },
+            {
+              "sig": "pub fn trace(s: HexSet) -> VecMap",
+              "doc": "Trace the boundary into ordered closed loops.  Each boundary edge is emitted directed\ncorner_i -> corner_i+1, which gives every loop a consistent orientation (outer one\nway, enclosed holes the other) — what a fill rule and a triangulator both need.\nExample: @HXL-001"
+            },
+            {
+              "sig": "pub struct EdgeMap { em_k: vector<integer>, em_m: vector<integer>, em_qa: vector<integer>, em_ra: vector<integer>, em_qb: vector<integer>, em_rb: vector<integer>, em_start: vector<integer>, em_loops: integer }",
+              "doc": "The boundary as `trace` gives it, with each edge's two CELLS kept: loop i is the edges\n[em_start[i], em_start[i+1]), edge j running from corner (em_k[j], em_m[j]) to the next edge's\ncorner (the loop's first after its last), between the cell (em_qa[j], em_ra[j]) inside the\nset, on its left, and the cell (em_qb[j], em_rb[j]) outside it."
+            },
+            {
+              "sig": "pub fn trace_edges(s: HexSet) -> EdgeMap",
+              "doc": "`trace`, keeping which two cells each edge lies between — what a caller needs to cut the\nboundary into walls, or to mark a door on some of its edges: the corners alone do not say\nwhich stored edge they bound.  The corners, the loops and their order are `trace`'s exactly\n(the same canonical start per loop), so the two can be used side by side.\n\nThe walk needs no search.  At the corner an edge ends in, three cells meet: the cell inside\n(A), the cell outside (O) and a third (T).  T outside: the boundary goes on round A, along its\nnext edge.  T inside: it goes on between T and O.  One step each, so the cost follows the\ncells scanned and the edges walked, where `trace` looks through every edge for each."
+            },
+            {
+              "sig": "pub fn shoelace2(v: VecMap, i: integer) -> integer",
+              "doc": "Twice the signed area of loop i, in integer lattice units.  Exact."
+            },
+            {
+              "sig": "pub fn outline_count(v: VecMap) -> integer",
+              "doc": "How many loops enclose area — one per connected component of the cell set.  Exposed\nbecause `validate` deliberately no longer insists on exactly one (see there): a caller\nthat knows its form is a single piece can still assert `outline_count(v) == 1`, and a\ncaller tracing a world chunk can ask how many pieces landed in it.\nExample: @HXL-003"
+            },
+            {
+              "sig": "pub fn shoelace_total(v: VecMap) -> integer",
+              "doc": "Example: @HXL-002"
+            },
+            {
+              "sig": "pub fn validate(v: VecMap, cells: integer) -> integer",
+              "doc": "Returns 0 when the vector map is safe to consume; otherwise a failure code:\n1 no loops   2 degenerate loop   3 segment is not a hex edge\n4 area round-trip failed         5 no outer loop at all\n6 a vertex repeats (the outline touches itself)\nExample: @HXL-003\nExample: @HXL-004"
+            },
+            {
+              "sig": "pub struct HexDoc { doc_code: integer, doc_cells: HexSet, doc_heights: Heights, doc_labels: Labels, doc_edges: EdgeSet, doc_layers: Layers, doc_has_h: boolean, doc_has_l: boolean, doc_has_e: boolean, doc_skipped: integer }",
+              "doc": "What a load produced.  `doc_code` is the refusal code; the field members are\nmeaningful only when it is HXF_OK."
+            },
+            {
+              "sig": "pub fn doc_write( path: text, s: HexSet, hz: Heights, lb: Labels, has_h: boolean, has_l: boolean )",
+              "doc": "Write a field.  `heights` / `labels` are optional: pass has_h/has_l false to\nleave the section out entirely rather than writing a zero-filled one, so a\nstencil that only carries occupancy costs only occupancy."
+            },
+            {
+              "sig": "pub fn doc_write_edges( path: text, s: HexSet, hz: Heights, lb: Labels, eg: EdgeSet, has_h: boolean, has_l: boolean, has_e: boolean )",
+              "doc": "As doc_write, plus the wall layer.  The EDGE payload is the halo grid — gw*gh*3\nslots — because an edge on the chunk boundary belongs to a cell outside it, and\ndropping those would silently open the walls of every stamped building's rim.\nExample: @HXL-012"
+            },
+            {
+              "sig": "pub fn doc_write_all( path: text, s: HexSet, hz: Heights, lb: Labels, eg: EdgeSet, ly: Layers, has_h: boolean, has_l: boolean, has_e: boolean )",
+              "doc": "The full form: cells, optional heights/labels/edges, and any number of NAMED\ninteger layers."
+            },
+            {
+              "sig": "pub fn doc_read(path: text) -> HexDoc",
+              "doc": "Example: @HXL-010\nExample: @HXL-011"
+            },
+            {
+              "sig": "pub fn lattice_to_cell(k: integer, m: integer) -> (integer, integer)",
+              "doc": "Inverse of (lattice_k, lattice_m).  m is always 3r and k − (r&1) always even,\nso both divisions are exact rather than truncating."
+            },
+            {
+              "sig": "pub fn lattice_rot60(k: integer, m: integer) -> (integer, integer)",
+              "doc": "One 60° step counter-clockwise about the lattice origin."
+            },
+            {
+              "sig": "pub fn cell_rot(q: integer, r: integer, n: integer) -> (integer, integer)",
+              "doc": "Rotate a cell n × 60° about cell (0,0).  n may be any integer; six steps are\nthe identity, so it wraps."
+            },
+            {
+              "sig": "pub fn cell_mirror(q: integer, r: integer) -> (integer, integer)",
+              "doc": "Reflect a cell in the vertical axis (k → −k).  With the six rotations this\ngives the 12 orientations handed content needs — an L-shaped house, a stair."
+            },
+            {
+              "sig": "pub struct Stencil { sn_cells: HexSet, sn_heights: Heights, sn_labels: Labels, sn_edges: EdgeSet, sn_layers: Layers, sn_has_h: boolean, sn_has_l: boolean, sn_has_e: boolean, sn_code: integer }",
+              "doc": "A stencil: a set of cells with optional heights, labels and edges (`sn_has_*` say which\nare present) and its named layers.  `stencil_from` builds one; `stencil_rotate` and\n`stencil_mirror` transform it."
+            },
+            {
+              "sig": "pub fn stencil_from(s: HexSet, hz: Heights, lb: Labels, has_h: boolean, has_l: boolean) -> Stencil",
+              "doc": "Build the field FIRST, then construct the stencil: these take their arguments\nby value, so cells set on the HexSet afterwards do not reach the stencil.  The\nfailure is quiet — the stencil reports the right layer count and extent, and\nonly the contents are missing."
+            },
+            {
+              "sig": "pub fn stencil_with_edges(s: HexSet, hz: Heights, lb: Labels, eg: EdgeSet, has_h: boolean, has_l: boolean) -> Stencil",
+              "doc": "A stencil that carries walls.  Separate constructor so the common case — a\nfootprint with no walls — does not allocate an edge layer it never reads."
+            },
+            {
+              "sig": "pub fn stencil_has_heights(st: const Stencil) -> boolean",
+              "doc": "Does the stencil carry heights?  A stencil built without them leaves the target's alone when\nstamped; whoever makes one stencil from another (a turn, a cut) needs to ask."
+            },
+            {
+              "sig": "pub fn stencil_has_labels(st: const Stencil) -> boolean",
+              "doc": "Does the stencil carry labels?"
+            },
+            {
+              "sig": "pub fn stencil_has_edges(st: const Stencil) -> boolean",
+              "doc": "Does the stencil carry edges (walls)?"
+            },
+            {
+              "sig": "pub fn stencil_rotate(st: Stencil, n: integer) -> Stencil",
+              "doc": "Rotate a whole stencil n × 60° about its own (0,0), re-fitting the extent to\nwhatever the rotated cells need.\nExample: @HXL-007"
+            },
+            {
+              "sig": "pub fn stencil_mirror(st: Stencil) -> Stencil",
+              "doc": "Reflect a whole stencil (k -> -k).  With the six rotations this is the other\nhalf of the TWELVE orientations: six placements, and the remaining six reached\nby flipping.  Handed content — an L-shaped house, a staircase — needs it, and\nit is exact for the same reason the rotation is.\nExample: @HXL-007"
+            },
+            {
+              "sig": "pub fn stencil_rotate_deg(st: Stencil, deg: integer) -> Stencil",
+              "doc": "Degrees, refused rather than rounded when they are not a multiple of 60.\nA rotation that silently rounds is how an exact lattice quietly becomes an\napproximate one, so this returns an EMPTY stencil carrying ROT_NOT_MULTIPLE."
+            },
+            {
+              "sig": "pub fn stencil_stamp( dst: HexSet, dst_h: Heights, dst_l: Labels, st: Stencil, aq: integer, ar: integer )",
+              "doc": "Stamp `st` so its (0,0) lands on target cell (aq, ar).  Occupied stencil\ncells win; everything else in the target is untouched, which is what makes\ntwo stamps at different places order-free."
+            },
+            {
+              "sig": "pub fn stencil_stamp_layers( dst: HexSet, dst_h: Heights, dst_l: Labels, dst_y: Layers, st: Stencil, aq: integer, ar: integer )",
+              "doc": "Stamp the named layers too.  Separate from stencil_stamp so a consumer that\nuses no layers pays nothing for them."
+            },
+            {
+              "sig": "pub fn stencil_stamp_all( dst: HexSet, dst_h: Heights, dst_l: Labels, dst_y: Layers, dst_e: EdgeSet, st: Stencil, aq: integer, ar: integer )",
+              "doc": "Everything at once: cells, heights, labels, named layers and walls.  Exists so\na consumer does not stamp cells three times by calling the three narrower\nforms, and so there is ONE place that knows the full payload."
+            },
+            {
+              "sig": "pub fn stencil_stamp_edges( dst: HexSet, dst_h: Heights, dst_l: Labels, dst_e: EdgeSet, st: Stencil, aq: integer, ar: integer )",
+              "doc": "Stamp including the wall layer.  Edges translate the same way cells do — in\nlattice space — so a wall stamped on an odd row stays on the edge it was\nauthored on."
+            },
+            {
+              "sig": "pub fn stencil_unstamp( dst: HexSet, dst_h: Heights, dst_l: Labels, st: Stencil, aq: integer, ar: integer )",
+              "doc": "Clear the cells, heights and labels a `stencil_stamp` wrote."
+            },
+            {
+              "sig": "pub fn stencil_unstamp_layers( dst: HexSet, dst_h: Heights, dst_l: Labels, dst_y: Layers, st: Stencil, aq: integer, ar: integer )",
+              "doc": "Clear the named layers too — the inverse of `stencil_stamp_layers`.\n\nThe layer NAMES the stamp added to the target stay: a name is a property of\nthe field, not of one placement, and a second placement of the same part\nwould only add it back.  Only the VALUES under this footprint are cleared."
+            },
+            {
+              "sig": "pub fn stencil_unstamp_all( dst: HexSet, dst_h: Heights, dst_l: Labels, dst_y: Layers, dst_e: EdgeSet, st: Stencil, aq: integer, ar: integer )",
+              "doc": "Everything at once — the inverse of `stencil_stamp_all`, and the form a\nconsumer should use, so one place knows the full payload in BOTH directions.\n\nEdges walk the same halo the stamp did, and clear only the slots the stencil\nitself carried a material for.  Iterating the occupied cells instead would\nleave the rim walls behind — the same blindness that once turned 18 edge\nslots into 10 with every cell count still agreeing."
+            },
+            {
+              "sig": "pub struct EdgeSet { eg_q0: integer, eg_r0: integer, eg_w: integer, eg_h: integer, eg_gw: integer, eg_gh: integer, eg_mat: vector<u8>, eg_surf: vector<i32>, eg_count: integer, eg_refused: integer }",
+              "doc": "TWO SLOTS, TWO OWNERS.  `eg_mat` is the PHYSICS of an edge — what it is made of — and\nis authored: a stencil carries materials, a document round-trips them.  `eg_surf` is the\nGEOMETRY — WHICH exact surface blocks here — and is derived at build time.\n\nThe surface slot exists because a hex edge has only 6 possible normals, and measured\nagainst the true wall normal across 24 headings, using the edge's own normal is wrong by\nup to 90 degrees: a bounce that sends you sideways.  So the edge stores an id and the\nsurface carries the exact geometry.  That makes the grid a SPATIAL INDEX — it says THAT\nyou hit something and WHICH thing — while the normal stays exact and mesh-free.\n\n`eg_surf` is DELIBERATELY NOT SERIALIZED by the document format, and that is not an\nomission to fix later: a surface id points into a `Surfaces` table this library does not\nown, so writing ids to a file would persist dangling references.  Materials are ids into\na closed enumeration of mechanisms and travel fine; surfaces are not.  The TAG_EDGE\nsection stays exactly `(w+2)*(h+2)*3` material bytes, so existing documents keep loading."
+            },
+            {
+              "sig": "pub fn edgeset_new(q0: integer, r0: integer, w: integer, h: integer) -> EdgeSet",
+              "doc": "Example: @HXL-008"
+            },
+            {
+              "sig": "pub fn edge_key(qa: integer, ra: integer, qb: integer, rb: integer) -> (integer, integer)",
+              "doc": "The doubled midpoint — an edge's identity, independent of which cell names it.\nExample: @HXL-008"
+            },
+            {
+              "sig": "pub fn edge_set_mat(e: EdgeSet, qa: integer, ra: integer, qb: integer, rb: integer, mat: integer)",
+              "doc": "The storage slot for an edge, or -1.  PUBLIC because a consumer building its\nown accessors on this layer cannot address storage it cannot index — crawler's\napply_features and its junction arbitration write by index.  Exposing the slot\nis cheaper than exporting a get/set pair for every access pattern they have.\nUnconditional write — the last writer wins.  The write POLICY is deliberately the\ncaller's: first-writer-wins is `if edge_mat(...) == 0 { edge_set_mat(...) }` at the call\nsite, where the reader can see which rule is in force.\nExample: @HXL-009"
+            },
+            {
+              "sig": "pub fn edgeset_refused(e: EdgeSet) -> integer",
+              "doc": "Writes this layer refused because the material was outside 0..EDGE_MAT_MAX.  Non-zero\nmeans a wall a caller asked for is absent — check it wherever material ids are derived\nrather than written as literals.\nExample: @HXL-009"
+            },
+            {
+              "sig": "pub fn edge_mat(e: EdgeSet, qa: integer, ra: integer, qb: integer, rb: integer) -> integer",
+              "doc": "The material on the edge between two neighbouring cells, or 0 when there is none.\nEdges carry what cells cannot: a wall belongs BETWEEN two hexes, not inside one."
+            },
+            {
+              "sig": "pub fn edge_set_surf(e: EdgeSet, qa: integer, ra: integer, qb: integer, rb: integer, surf: integer)",
+              "doc": "Write the surface blocking this edge, maintaining the blocked count exactly.\nUnconditional — the WRITE POLICY belongs to the caller, because there is more than one:\ncrawler's collision layer wants first-writer-wins for plain construction and\nnearest-surface arbitration where two parts meet.  A policy baked in here would silently\ndecide which surface owns a junction, which is a physics question, not a storage one."
+            },
+            {
+              "sig": "pub fn edge_surf(e: EdgeSet, qa: integer, ra: integer, qb: integer, rb: integer) -> integer",
+              "doc": "The surface on that same edge — the finish, where `edge_mat` is the substance."
+            },
+            {
+              "sig": "pub fn edge_set_both(e: EdgeSet, qa: integer, ra: integer, qb: integer, rb: integer, surf: integer, mat: integer)",
+              "doc": "Both halves of an edge in one call, so a caller cannot set geometry and forget physics."
+            },
+            {
+              "sig": "pub fn edgeset_surf_count(e: EdgeSet) -> integer",
+              "doc": "Blocked edges, O(1).  `edgeset_count` walks the grid and counts MATERIALS; this is the\nderived-geometry count and is maintained on write, so it is free to call every frame."
+            },
+            {
+              "sig": "pub fn edgeset_equal(a: EdgeSet, b: EdgeSet) -> boolean",
+              "doc": "Exact element-wise equality over BOTH slots and the whole grid, halo included.\n\nExists because the obvious consumer test — \"is the cached layer identical to a freshly\nderived one?\" — otherwise has to read the vectors directly, which would make the field\nlayout contract.  Compares the halo too: `edgeset_count` walks only in-chunk cells, so a\ncorruption in the 74-of-75 halo slots of a small layer round-trips faithfully and no\nassertion sees it.  That is not hypothetical here — it is how a negative control in this\npackage failed to fail."
+            },
+            {
+              "sig": "pub fn edgeset_digest(e: EdgeSet) -> integer",
+              "doc": "An order-sensitive checksum of the whole layer — the cheap \"did anything change at all?\"\nfor a test that operates on a layer and asserts it was left alone.  Use `edgeset_equal`\nwhen the answer must be exact; a digest can collide, and for a correctness gate that\nmatters."
+            },
+            {
+              "sig": "pub fn edgeset_bytes(e: EdgeSet) -> integer",
+              "doc": "Actual bytes held, so a consumer can GATE the footprint instead of reasoning about it.\nAn edge layer is a per-region cache in at least one consumer, which makes its size a\nreal cost; `size` reports what is truly allocated, so an assertion on it is what stops\nthe structure quietly growing back.  Exposed as a function rather than leaving consumers\nto read the vectors, which would make the field layout contract."
+            },
+            {
+              "sig": "pub fn edgeset_q0(e: EdgeSet) -> integer",
+              "doc": "The edge layer's window, read back, exactly as `hexset_q0` reads a cell layer's."
+            },
+            {
+              "sig": "pub fn edgeset_r0(e: EdgeSet) -> integer",
+              "doc": "The edge layer's first `r`."
+            },
+            {
+              "sig": "pub fn edgeset_w(e: EdgeSet) -> integer",
+              "doc": "How many `q` columns the edge layer spans."
+            },
+            {
+              "sig": "pub fn edgeset_h(e: EdgeSet) -> integer",
+              "doc": "How many `r` rows the edge layer spans."
+            },
+            {
+              "sig": "pub fn edgeset_count_all(e: EdgeSet) -> integer",
+              "doc": "Every non-zero slot in the layer, INCLUDING the halo.  edgeset_count walks\nonly in-chunk cells, which leaves the halo — 74 of a 3x3 layer's 75 slots —\nunverified: a corruption there round-trips faithfully and no assertion sees\nit.  Found by a negative control that failed to fail."
+            },
+            {
+              "sig": "pub fn edgeset_count(e: EdgeSet) -> integer",
+              "doc": "How many edges carry a material.  Walks the canonical slots only, so each\nedge is counted once however many cells touch it."
+            },
+            {
+              "sig": "pub struct Layers { ly_q0: integer, ly_r0: integer, ly_w: integer, ly_h: integer, ly_names: vector<text>, ly_vals: vector<integer> }",
+              "doc": "Named integer layers over a `ly_w × ly_h` window anchored at `(ly_q0, ly_r0)`: the layer\nnames, and every value in one flat vector, layer i and cell (q,r) at i*w*h + r*w + q."
+            },
+            {
+              "sig": "pub fn layers_new(q0: integer, r0: integer, w: integer, h: integer) -> Layers",
+              "doc": "Several named integer layers over one window, added as they are needed.  Reach for it\ninstead of many `Labels` when the set of layers is the consumer's to decide."
+            },
+            {
+              "sig": "pub fn layer_count(ls: Layers) -> integer",
+              "doc": "How many layers exist, and the name of layer i — enough to walk them without knowing\nwhich names a consumer chose."
+            },
+            {
+              "sig": "pub fn layer_name(ls: Layers, i: integer) -> text",
+              "doc": "Layer i's name, or \"\" — walk `0..layer_count` to list them."
+            },
+            {
+              "sig": "pub fn layers_q0(ls: Layers) -> integer",
+              "doc": "The layer stack's window, read back, as `hexset_q0` reads a cell layer's."
+            },
+            {
+              "sig": "pub fn layers_r0(ls: Layers) -> integer",
+              "doc": "The layer stack's first `r`."
+            },
+            {
+              "sig": "pub fn layers_w(ls: Layers) -> integer",
+              "doc": "How many `q` columns the layer stack spans."
+            },
+            {
+              "sig": "pub fn layers_h(ls: Layers) -> integer",
+              "doc": "How many `r` rows the layer stack spans."
+            },
+            {
+              "sig": "pub fn layer_index(ls: Layers, name: text) -> integer",
+              "doc": "Index of a named layer, or -1.  Names are the consumer's vocabulary; the\nlibrary never interprets them."
+            },
+            {
+              "sig": "pub fn layer_add(ls: Layers, name: text) -> integer",
+              "doc": "Add a layer, zero-filled.  Adding one that exists is a no-op, so a consumer\ncan call it defensively without checking first."
+            },
+            {
+              "sig": "pub fn layer_set(ls: Layers, name: text, q: integer, r: integer, v: integer)",
+              "doc": "Write one cell of a named layer.  An unknown name does nothing rather than creating a\nlayer, so a typo loses the write instead of silently growing the stack."
+            },
+            {
+              "sig": "pub fn layer_get(ls: Layers, name: text, q: integer, r: integer) -> integer",
+              "doc": "Read one cell of a named layer; 0 when the name or the cell is not there."
+            },
+            {
+              "sig": "pub fn layer_get_at(ls: Layers, li: integer, q: integer, r: integer) -> integer",
+              "doc": "By index, for the writer and for iterating without knowing the names."
+            },
+            {
+              "sig": "pub fn layer_set_at(ls: Layers, li: integer, q: integer, r: integer, v: integer)",
+              "doc": "Write by layer INDEX, for a loop that resolved the name once with `layer_index`."
+            }
+          ],
+          "published": "2026-12-26T03:45:06Z"
         }
       }
     },
