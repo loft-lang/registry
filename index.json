@@ -33156,7 +33156,8 @@
               "doc": "The figure of `rig` in the pose `turns` make, as one mesh in the scene's axes — what\n`load_glb` answers for the file, with the joints turned.  With no turns it is the pose\nthe file stands in.  A skinned vertex goes where its joints take it, each by its\nweight; an unskinned node's mesh goes where the node is.  `why` names a turn of a\njoint the rig does not have, or one with no axis, and is `rig.why` for a rig that did\nnot read.\nExample: @GLB-012"
             }
           ],
-          "published": "2026-12-26T03:44:53Z"
+          "published": "2026-12-26T03:44:53Z",
+          "deprecated": "it uses `#ends`, which loft 2026.12.0 does not know, although it asks only for >=2026.12.0; use 0.1.13, or a later release"
         }
       }
     },
