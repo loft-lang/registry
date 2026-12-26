@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-26T05:15:27Z",
+  "updated": "2026-12-26T14:12:30Z",
   "packages": {
     "cbor": {
       "description": "Signable canonical CBOR (RFC 8949), pure loft — canonical map-key ordering, full decode, byte-identical encode->decode->encode, native == wasm.",
@@ -33158,6 +33158,69 @@
           ],
           "published": "2026-12-26T03:44:53Z",
           "deprecated": "it uses `#ends`, which loft 2026.12.0 does not know, although it asks only for >=2026.12.0; use 0.1.13, or a later release"
+        },
+        "0.1.15": {
+          "url": "https://github.com/loft-lang/loft-libs-assets/releases/download/glb-v0.1.15/glb-0.1.15.tar.gz",
+          "sha256": "a3de6051cf42509d4966a954f872e474a07844f355739741aa786bb12dce6739",
+          "size": 71895,
+          "loft": ">=2026.12.0",
+          "api_compatible_with": "0.1.0",
+          "data_compatible_with": "0.1.0",
+          "subpath": "glb",
+          "deps": {
+            "mesh3d": ">=0.1.4"
+          },
+          "api": [
+            {
+              "sig": "pub fn save_glb(m: Mesh, path: text)",
+              "doc": "Export a Mesh as a GLB 2.0 file.\nThe output file will contain POSITION, NORMAL, and TEXCOORD_0 vertex attributes\nplus triangle indices.  Readable by Blender, three.js, gltf-validator.\nExample: @GLB-001\nExample: @GLB-003\nExample: @GLB-004"
+            },
+            {
+              "sig": "pub fn save_scene_glb(sc: Scene, path: text)",
+              "doc": "Export a Scene as a GLB 2.0 file.\nAll meshes are packed into one BIN chunk; materials use pbrMetallicRoughness.\nExample: @GLB-002"
+            },
+            {
+              "sig": "pub struct GlbScene { scene: Scene, why: text }",
+              "doc": "What `load_scene_glb` read: the scene, or why it could not.  `why` is \"\" when the\nfile was read; otherwise the scene is empty and `why` names the first fault."
+            },
+            {
+              "sig": "pub struct GlbMesh { mesh: Mesh, why: text }",
+              "doc": "What `load_glb` read: every mesh of the file in one, or why it could not."
+            },
+            {
+              "sig": "pub fn load_scene_glb(path: text, max_vertices: integer = GLB_MAX_VERTICES) -> GlbScene",
+              "doc": "The scene in the glb file at `path`: its meshes, materials and the nodes that draw\nthem, each at its world transform.  `why` says what stopped the read, \"\" when\nnothing did; cameras, lights, skins and animations are not read (see the header).\n\nPrimitives made of the same positions, normals, texture coordinates and indices are one mesh\nof the scene, named after the first of them, however many nodes and materials draw it: a mesh\nyou change is changed everywhere it is drawn.  Add a copy of it for a node that must differ.\n\nA file that needs more than `max_vertices` (see the header) is not read: the scene is empty\nand `why` names what it needs.\nExample: @GLB-010, @GLB-013"
+            },
+            {
+              "sig": "pub fn load_glb(path: text, max_vertices: integer = GLB_MAX_VERTICES) -> GlbMesh",
+              "doc": "The glb file at `path` as one mesh: every node's mesh moved to where the node\nstands, its normals turned with it — what a game draws a model with when it needs\nno parts of it apart.  A node that mirrors (a negative determinant) has its\ntriangles' corners swapped, so they still face out.  `why` as `load_scene_glb`'s; a mesh\ncounts against `max_vertices` once for each node that draws it.\nExample: @GLB-011"
+            },
+            {
+              "sig": "pub struct GlbTurn { joint: text, axis: Vec3, degrees: float }",
+              "doc": "A turn of one joint for `pose_glb`: the node named `joint` turned `degrees` about\n`axis`, a direction in the scene's axes (glTF's: +y up, a figure facing +z), through\nthe place the joint has in the pose so far — anticlockwise looking down the axis\ntowards it, as the right-hand rule turns.  The nodes under it turn with it; two turns\nof one joint are made in the order given."
+            },
+            {
+              "sig": "pub struct GlbRig { name: text, nodes: vector<GlbRigNode>, order: vector<integer>, skins: vector<GlbSkin>, pieces: vector<GlbPiece>, first: vector<integer>, end: vector<integer>, why: text }",
+              "doc": "What `load_rig_glb` read: the file's node tree, its skins and its meshes, or why it\ncould not (`why` as `load_scene_glb`'s; \"\" when the file was read)."
+            },
+            {
+              "sig": "pub fn load_rig_glb(path: text, max_vertices: integer = GLB_MAX_VERTICES) -> GlbRig",
+              "doc": "The skinned figure in the glb file at `path`, to pose with `pose_glb`: its nodes with\ntheir own transforms and their parents, its skins (each joint's inverse bind matrix,\nthe identity when the file gives none), and each triangle primitive with the four\njoints and weights of each vertex.  A file without skins reads too, and poses as\n`load_glb` reads it.  Primitives made of the same data, joints and weights included, are kept\nonce; `max_vertices` is what the rig may hold (see the header).\nExample: @GLB-012"
+            },
+            {
+              "sig": "pub struct GlbPlace { at: Vec3, why: text }",
+              "doc": "Where a joint of a posed rig stands: `at`, in the scene's axes, or `why` it cannot be\ntold (as `pose_glb`'s, or a joint the rig does not have)."
+            },
+            {
+              "sig": "pub fn joint_glb(rig: const GlbRig, turns: const vector<GlbTurn>, joint: text) -> GlbPlace",
+              "doc": "Where the node named `joint` stands in the pose `turns` make — for placing a posed\nfigure by one of its joints (a seat under the hips, a hand on a rail).\nExample: @GLB-012"
+            },
+            {
+              "sig": "pub fn pose_glb(rig: const GlbRig, turns: const vector<GlbTurn>, max_vertices: integer = GLB_MAX_VERTICES) -> GlbMesh",
+              "doc": "The figure of `rig` in the pose `turns` make, as one mesh in the scene's axes — what\n`load_glb` answers for the file, with the joints turned.  With no turns it is the pose\nthe file stands in.  A skinned vertex goes where its joints take it, each by its\nweight; an unskinned node's mesh goes where the node is.  `why` names a turn of a\njoint the rig does not have, or one with no axis, and is `rig.why` for a rig that did\nnot read.  A mesh counts against `max_vertices` once for each node that draws it.\nExample: @GLB-012"
+            }
+          ],
+          "published": "2026-12-26T14:12:24Z"
         }
       }
     },
@@ -98656,6 +98719,74 @@
             }
           ],
           "published": "2026-12-10T20:19:18Z"
+        },
+        "0.4.2": {
+          "url": "https://github.com/loft-lang/loft-libs-core/releases/download/script-v0.4.2/script-0.4.2.tar.gz",
+          "sha256": "422cd6b6b0fce50f489fbeee0b814ac86de39f61aa51773d29ab30cfae6d2f96",
+          "size": 7178,
+          "loft": ">=2026.12.0",
+          "api_compatible_with": "0.4.0",
+          "data_compatible_with": "0.1.0",
+          "subpath": "script",
+          "deps": {},
+          "triggers": [
+            "walk:text",
+            "walk_sorted:text",
+            "copy_to:text",
+            "glob:text",
+            "has:sorted<Word[key]>",
+            "put:sorted<Word[key]>",
+            "minus:sorted<Word[key]>",
+            "words:sorted<Word[key]>",
+            "set:fn"
+          ],
+          "api": [
+            {
+              "sig": "pub fn walk(self: text, suffix: text = \"\", links: boolean = true) -> iterator<text>",
+              "doc": "The files under the directory `self`, in every subdirectory, one at a time as a `for`\nloop asks for them: `for p in \"src\".walk(\".rs\") { … }`.  Nothing is listed before the loop\nreaches it and nothing is sorted: each directory gives its files in name order, then its\nsubdirectories are walked the same way, depth first.  `suffix` keeps only the names that\nend with it (`\".loft\"`); `\"\"` keeps every file.  A path that is not a directory gives no\nfiles.  Use [`walk_sorted`] when the order matters.\n\nA symbolic link to a DIRECTORY is never entered, so a loop in the tree is not a loop\nhere.  A link to a FILE is given like any file, as `find` and Python's `os.walk` do;\n`links: false` leaves it out, at the cost of one more check per file given.  A library\nplaced out of process should hand its callers `walk_sorted`, the whole answer in one\nvalue, rather than one crossing per file.\nExample: @SCP-001 — directory-by-directory lazy walk versus path-ordered walk_sorted."
+            },
+            {
+              "sig": "pub fn walk_sorted(self: text, suffix: text = \"\", links: boolean = true) -> vector<text>",
+              "doc": "The files [`walk`] gives, as one vector in path order — the same files, at the cost of\nlisting them all before the first is used, and of the sort.  Pass `links: false` to leave\nout symbolic links to files.\nExample: @SCP-001 — the same files as walk, collected and sorted in path order."
+            },
+            {
+              "sig": "pub fn copy_to(self: text, dst: text) -> boolean",
+              "doc": "Copy the file at `self` to `dst`, bytes as they are: true when `dst` now holds them.  A\nsource that cannot be read writes nothing and answers false, as does a write that fails."
+            },
+            {
+              "sig": "pub fn glob(self: text) -> vector<text>",
+              "doc": "The paths that match the pattern `self`, in name order: `*` stands for any run of\ncharacters inside one name, `?` for one character, and everything before the last `/` is\na directory taken as written (`\"default/*.loft\"`, `\"out/??.txt\"`).  A pattern without a\n`/` is matched against the current directory.  An absent directory answers no paths."
+            },
+            {
+              "sig": "pub fn glob_match(pattern: text, name: text) -> boolean",
+              "doc": "Does `name` match `pattern`, with `*` any run and `?` one character?  A plain character\nmatches itself only.  A name that starts with `.` matches only a pattern that starts with\n`.`, as a shell's and Python's glob have it: `*.loft` is not `.loft`, a hidden entry."
+            },
+            {
+              "sig": "pub struct Word { key: text }",
+              "doc": "One element of a set of texts: the text is the key."
+            },
+            {
+              "sig": "pub fn set(words: vector<text>) -> sorted<Word[key]>",
+              "doc": "A set of the texts in `words`: each once, in key order.  `set([])` is the empty set.\nExample: @SCP-002 — deduplicated key-ordered set built bare with `set(words)` and queried with `has` and `words`."
+            },
+            {
+              "sig": "pub fn has(self: sorted<Word[key]>, w: text) -> boolean",
+              "doc": "Is `w` in the set?"
+            },
+            {
+              "sig": "pub fn put(self: sorted<Word[key]>, w: text)",
+              "doc": "Put `w` in the set; a text already there stays once."
+            },
+            {
+              "sig": "pub fn minus(self: sorted<Word[key]>, other: sorted<Word[key]>) -> vector<text>",
+              "doc": "The texts of `self` that are not in `other`, in key order."
+            },
+            {
+              "sig": "pub fn words(self: sorted<Word[key]>) -> vector<text>",
+              "doc": "The texts of the set as a vector, in key order."
+            }
+          ],
+          "published": "2026-12-26T14:12:30Z"
         }
       }
     },
@@ -111047,6 +111178,177 @@
             }
           ],
           "published": "2026-12-26T05:15:27Z"
+        },
+        "0.1.5": {
+          "url": "https://github.com/loft-lang/loft-libs-graphics/releases/download/canvas-v0.1.5/canvas-0.1.5.tar.gz",
+          "sha256": "654c93a09cf88fe6eab2d2dafd3b523f8624d7215a1e81beac62316d3ec1a252",
+          "size": 144354,
+          "loft": ">=2026.12.20261207",
+          "api_compatible_with": "0.1.0",
+          "data_compatible_with": "0.1.0",
+          "subpath": "canvas",
+          "deps": {
+            "imaging": ">=0.6.0"
+          },
+          "api": [
+            {
+              "sig": "pub fn rgba(cr: integer, cg: integer, cb: integer, ca: integer) -> u32",
+              "doc": "Pack RGBA channels into a `u32` using bitwise ops.\nLayout: bits 24..31 = alpha, 16..23 = red, 8..15 = green, 0..7 = blue.\nEach channel is MASKED to 8 bits, so an out-of-range argument wraps rather than\nsaturating or being refused.\nExample: @GFX-001 — the alpha byte is the one a hand-written hex literal\nleaves at zero, and a zero alpha is fully transparent."
+            },
+            {
+              "sig": "pub fn rgb(cr: integer, cg: integer, cb: integer) -> u32",
+              "doc": "Opaque colour: the same pack with alpha 255.  `rgb(255, 0, 0)` is 0xFFFF0000 —\nNOT the 0xFF0000 a reader reaches for, which has alpha 0.\nExample: @GFX-001 — why the literal and this call are different colours, and\nwhat each compositing path does with the difference."
+            },
+            {
+              "sig": "pub fn color_r(color: u32) -> integer",
+              "doc": "The channels back out of a packed colour, matching `rgba`'s layout — red,\ngreen, blue, then alpha off the high byte."
+            },
+            {
+              "sig": "pub fn color_g(color: u32) -> integer",
+              "doc": "Green."
+            },
+            {
+              "sig": "pub fn color_b(color: u32) -> integer",
+              "doc": "Blue."
+            },
+            {
+              "sig": "pub fn color_a(color: u32) -> integer",
+              "doc": "Alpha.  255 is opaque; a colour written as a bare 0xRRGGBB literal reads 0\nhere, which is what makes it composite to nothing."
+            },
+            {
+              "sig": "pub struct Canvas { const width: integer, const height: integer, const data: vector<u32> }",
+              "doc": "A 2D pixel canvas: one packed 0xAARRGGBB `u32` a pixel, 4 bytes, stored\nrow-major: data[y * width + x].  A colour is a `u32`: an `integer` outside 0..=4294967295\nhanded to one reads 0, the language's checked narrowing into a `u32`."
+            },
+            {
+              "sig": "pub fn canvas(cw: integer, ch: integer, fill_color: u32) -> Canvas",
+              "doc": "Create a canvas filled with a solid color."
+            },
+            {
+              "sig": "pub fn get_pixel(self: const Canvas, gx: integer, gy: integer) -> u32",
+              "doc": "Get pixel color at (x, y). Returns 0 if out of bounds — and 0 is a COLOUR the\ncanvas can hold (`rgba(0, 0, 0, 0)`), so the answer cannot serve as a bounds\ntest.  Bound with `width`/`height`.\nExample: @GFX-003 — a neighbourhood scan that tests the returned colour\nmiscounts its own transparent pixels as off-canvas."
+            },
+            {
+              "sig": "pub fn set_pixel(self: Canvas, sx: integer, sy: integer, color: u32)",
+              "doc": "Set pixel color at (x, y). No-op if out of bounds.  STORES the colour byte for\nbyte, alpha included — it does not composite; `blend_pixel` does.\nExample: @GFX-002 — storing a half-transparent colour replaces what was under\nit, rather than showing through it.\nExample: @GFX-003 — an out-of-range coordinate is declined in silence, so a\nwrong index is a missing part of the drawing, never a message."
+            },
+            {
+              "sig": "pub fn clear(self: Canvas, color: u32)",
+              "doc": "Fill the entire canvas with a solid color."
+            },
+            {
+              "sig": "pub fn blend(dst: u32, src: u32) -> u32",
+              "doc": "Alpha-blend src over dst. Both are 0xAARRGGBB packed `u32` colours.\nUses standard \"src over\" compositing: out = src * alpha + dst * (1 - alpha).\nThe arithmetic is on the channels (`integer`, 0..255); only the result is packed again."
+            },
+            {
+              "sig": "pub fn blend_pixel(self: Canvas, bx: integer, by: integer, color: u32)",
+              "doc": "Draw a pixel with alpha blending at (x, y) — the compositing counterpart to\n`set_pixel`, and the one a caller reaching for alpha usually meant.\nExample: @GFX-002 — store versus composite, side by side."
+            },
+            {
+              "sig": "pub fn fill_rect(self: Canvas, rx: integer, ry: integer, rw: integer, rh: integer, color: u32)",
+              "doc": "Fill a rectangle with a solid color. Clipped to canvas bounds.  Like every\nsolid primitive here it STORES the colour (see `set_pixel`); a rectangle drawn\nin a half-transparent colour is not a translucent overlay.\nExample: @GFX-002 — what the buffer holds afterwards."
+            },
+            {
+              "sig": "pub fn hline(self: Canvas, hx0: integer, hx1: integer, hy: integer, color: u32)",
+              "doc": "Draw a horizontal line from (x0, y) to (x1, y). Clipped.  The end is\nEXCLUSIVE — `[x0, x1)` — and a reversed span draws nothing rather than being\nnormalised.\nExample: @GFX-004 — where a span starts and stops, and what silence looks like."
+            },
+            {
+              "sig": "pub fn vline(self: Canvas, vx: integer, vy0: integer, vy1: integer, color: u32)",
+              "doc": "Draw a vertical line from (x, y0) to (x, y1). Clipped.  Exclusive end and\nno normalisation, exactly like `hline`.\nExample: @GFX-004 — the half-open span rule on both axes."
+            },
+            {
+              "sig": "pub fn draw_rect(self: Canvas, drx: integer, dry: integer, drw: integer, drh: integer, color: u32)",
+              "doc": "Draw a rectangle outline (1px border). Clipped.  Built from four half-open\nspans, so (x, y, w, h) covers x .. x + w - 1 by y .. y + h - 1.\nExample: @GFX-004 — the exact pixels, and the hollow interior."
+            },
+            {
+              "sig": "pub fn draw_line(self: Canvas, lx0: integer, ly0: integer, lx1: integer, ly1: integer, color: u32)",
+              "doc": "Draw a line from (x0, y0) to (x1, y1) using Bresenham's algorithm.\nHandles all octants. Each pixel is set (no blending)."
+            },
+            {
+              "sig": "pub fn draw_circle(self: Canvas, ccx: integer, ccy: integer, radius: integer, color: u32)",
+              "doc": "Draw a circle outline using the midpoint algorithm.\nCenter at (cx, cy) with the given radius. Clipped via set_pixel."
+            },
+            {
+              "sig": "pub fn fill_circle(self: Canvas, fcx: integer, fcy: integer, radius: integer, color: u32)",
+              "doc": "Fill a circle (solid disk). Center at (cx, cy), given radius."
+            },
+            {
+              "sig": "pub fn fill_ellipse(self: Canvas, fex: integer, fey: integer, ferx: integer, fery: integer, color: u32)",
+              "doc": "Fill an axis-aligned ellipse (solid). Center (cx, cy), radii (rx, ry)."
+            },
+            {
+              "sig": "pub fn draw_ellipse(self: Canvas, ecx: integer, ecy: integer, erx: integer, ery: integer, color: u32)",
+              "doc": "Draw an axis-aligned ellipse outline. Center (cx, cy), radii (rx, ry)."
+            },
+            {
+              "sig": "pub fn draw_bezier(self: Canvas, bx0: integer, by0: integer, bx1: integer, by1: integer, bx2: integer, by2: integer, bx3: integer, by3: integer, color: u32)",
+              "doc": "Draw a cubic Bezier curve from (bx0,by0) to (bx3,by3) with control points\n(bx1,by1) and (bx2,by2). Uses adaptive subdivision — splits until segments\nare flat enough, then draws with Bresenham lines.\nFlatness threshold: max deviation of control points from the chord."
+            },
+            {
+              "sig": "pub fn draw_aa_line(self: Canvas, ax0: integer, ay0: integer, ax1: integer, ay1: integer, color: u32)",
+              "doc": "Draw an anti-aliased line using Xiaolin Wu's algorithm.\nUses blend_pixel for sub-pixel coverage."
+            },
+            {
+              "sig": "pub fn fill_triangle(self: Canvas, tx0: integer, ty0: integer, tx1: integer, ty1: integer, tx2: integer, ty2: integer, color: u32)",
+              "doc": "Fill a triangle with vertices (tx0,ty0), (tx1,ty1), (tx2,ty2).\nUses flat-top/flat-bottom decomposition with scanline fill."
+            },
+            {
+              "sig": "pub struct Coord { px: integer, py: integer }",
+              "doc": "A point on the canvas, in pixels.\n\nExists because a polygon is a LIST of them and `fill_triangle`'s six loose\nintegers do not generalise — six is already the edge of what a caller gets\nright in order, and a polygon has no fixed count.\n\nNOT called `Point`: `mesh3d::LightType` has a `Point` variant and `graphics`, which passes\nthis name on, depends on mesh3d, so the name is taken and the collision is a hard error\n(\"struct 'Point' conflicts with a enumvalue of the same name\"). `Vertex` is\nmesh3d's too. Reach for `Coord` in 2-D graphics code and the 3-D names stay\nwhere they belong."
+            },
+            {
+              "sig": "pub fn fill_polygon(self: Canvas, pts: const vector<Coord>, color: u32)",
+              "doc": "Fill a closed polygon under the EVEN-ODD rule.\n\nThe polygon closes itself: the last point joins the first, so a triangle is\nthree points and not four. Fewer than three points draws nothing.\n\nEven-odd means a point is inside when a ray from it crosses the outline an odd\nnumber of times, so a self-intersecting outline leaves its overlap EMPTY — the\nclassic five-point star is a pentagon-shaped hole with five filled arms. That\nis a choice, not a bug: the alternative (non-zero winding) fills the middle,\nand the two disagree on exactly the shapes people draw deliberately.\n\nMatches `fill_triangle` pixel for pixel on a triangle, which is the reason the\nrow rule below is inclusive rather than the half-open rule a scanline filler\nusually takes. See the note on `polygon_crossings`.\nExample: @GFX-006 — the star's hollow middle, and the triangle agreement."
+            },
+            {
+              "sig": "pub fn resize_lanczos(self: const Canvas, ow: integer, oh: integer) -> Canvas",
+              "doc": "Resample this canvas to `ow` x `oh` with a Lanczos-3 filter.\n\nByte-identical to Pillow's `Image.resize(..., Image.LANCZOS)`, which is the\npoint: the `.draw` corpus renders at 3x and downscales with exactly that, so a\nrenderer that resamples any other way cannot be pixel-compared against it\nhowever good it looks (@PLN146 W0 finding 5).\n\n**Alpha is premultiplied across the resample and undone after**, because\nPillow defines `resize` on an image with alpha as\n`convert(\"RGBa\") -> resize -> convert(\"RGBA\")`. That is a contract, not an\noptimisation: resampling straight RGBA lets a transparent texel's colour bleed\ninto its neighbours, and the two disagree on any edge where alpha varies.\nBoth roundings are Pillow's and neither is the obvious one — `(v*a + 127)/255`\ngoing in, a TRUNCATING divide coming out, and alpha 0 passes its colour\nthrough untouched rather than going black.\nExample: @GFX-007 — why a 3x supersample plus this is not the same picture as\ndrawing once at final size."
+            },
+            {
+              "sig": "pub fn resize_bicubic(self: const Canvas, ow: integer, oh: integer) -> Canvas",
+              "doc": "Resample with a BICUBIC filter — Pillow's `Image.resize` default.\n\nThe default is the reason this exists: `resize(size)` with no `resample=`\nargument is bicubic, and code that builds a small image and enlarges it (a\ngradient computed at 100x100, say) takes that path without naming it. Read\nthe call site's filter off the ARGUMENT LIST and it looks like there isn't\none.\n\n⚠ Bicubic has negative lobes, so an ENLARGEMENT overshoots: a hard 40→200\nstep upscaled 4x spans 28..212 in Pillow and here alike. That is the filter,\nnot a defect — clamping it away would be the defect."
+            },
+            {
+              "sig": "pub fn save_png(self: const Canvas, path: text) -> boolean",
+              "doc": "Save canvas as a PNG file. Automatically uses RGBA if any pixel has alpha < 255,\notherwise uses RGB. Returns true on success.\nExample: @GFX-005 — the choice is read off the pixels, so ONE alpha-0 pixel\n(a hand-written hex literal — @GFX-001) makes the whole file RGBA and that\npixel a transparent hole.\n\nThe PNG is imaging's (a C shim over lodepng), so it is the same file on every target.  A\nrelative path resolves against the program's own directory, as loft's file I/O does.  False\nwhen the canvas is not whole (fewer pixels than width x height) or the file cannot be written."
+            },
+            {
+              "sig": "pub struct Font { units_per_em: integer, ascender: integer, descender: integer, line_gap: integer, advances: vector<integer>, cmap: vector<CmapRange>, kern: hash<KernPair[key]>, data: vector<u8> }",
+              "doc": "A TrueType face.  Obtain one from `load_font`; its fields are the font's own numbers, in font\nunits (`units_per_em` of them to the em)."
+            },
+            {
+              "sig": "pub fn load_font(path: text) -> Font?",
+              "doc": "Read a TrueType font file.  Null when the file is missing or is not a TrueType font.\nA relative path resolves against the program's own directory (`source_dir()`), as\n`gl_load_font` does, so a bundled font travels with the program."
+            },
+            {
+              "sig": "pub fn measure(self: const Font, content: text, size: float) -> float",
+              "doc": "The width of `content` in pixels at `size` pixels to the em: each glyph's advance plus the\nkerning between neighbours, as text drawn at that size lays out."
+            },
+            {
+              "sig": "pub fn ascent(self: const Font, size: float) -> float",
+              "doc": "The distance in pixels from the baseline up to the top of the glyphs at `size` pixels to the\nem.  Text drawn top-anchored at `y` has its baseline at `y + ascent(size)`."
+            },
+            {
+              "sig": "pub fn line_height(self: const Font, size: float) -> integer",
+              "doc": "The distance in pixels from one baseline to the next at `size` pixels to the em: ascent,\ndescent and line gap, rounded up to whole pixels."
+            },
+            {
+              "sig": "pub struct Glyph { xmin: integer, ymin: integer, width: integer, height: integer, advance: single, coverage: vector<u8> }",
+              "doc": "The coverage of one glyph at one size: `width` x `height` bytes 0-255 from its top-left, placed\n`xmin` right of the pen and its bottom `ymin` above the baseline."
+            },
+            {
+              "sig": "pub fn rasterize(self: const Font, c: character, size: float, max_pixels: integer = RASTER_MAX_PIXELS) -> Glyph",
+              "doc": "The coverage of character `c` at `size` pixels to the em.  A glyph of more than `max_pixels` has\nnone: it answers as a space does, with its advance."
+            },
+            {
+              "sig": "pub fn rasterize_text(self: const Font, content: text, size: float, max_pixels: integer = RASTER_MAX_PIXELS) -> Glyph",
+              "doc": "`content` as one coverage bitmap, `width` x `height` from its top-left: glyphs on one baseline\n(`ascent` down), each kerned against the one before it — the layout 0.9 drew text with.  A line\nof more than `max_pixels` has no bitmap, only its advance."
+            },
+            {
+              "sig": "pub fn draw_text( self: Canvas, font: const Font, content: text, size: float, x: integer, y: integer, color: u32 )",
+              "doc": "Draw `content` with `font` at `size` pixels to the em, its top-left at (x, y), blending `color`\nby each pixel's coverage.  Only what falls on the canvas is made, whatever the size."
+            }
+          ],
+          "published": "2026-12-26T14:12:09Z"
         }
       }
     },
