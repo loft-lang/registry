@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-29T10:03:32Z",
+  "updated": "2026-12-29T10:07:46Z",
   "packages": {
     "cbor": {
       "description": "Signable canonical CBOR (RFC 8949), pure loft — canonical map-key ordering, full decode, byte-identical encode->decode->encode, native == wasm.",
@@ -34042,6 +34042,259 @@
             }
           ],
           "published": "2026-11-29T13:10:52Z"
+        },
+        "0.1.7": {
+          "url": "https://github.com/loft-lang/loft-libs-assets/releases/download/mesh3d-v0.1.7/mesh3d-0.1.7.tar.gz",
+          "sha256": "457437bffc122237d8221136fea5dc7f7697ffde9fd26a1bf21822aa5dd89a9f",
+          "size": 23543,
+          "loft": ">=2026.12.0",
+          "api_compatible_with": "0.1.0",
+          "data_compatible_with": "0.1.0",
+          "subpath": "mesh3d",
+          "deps": {},
+          "api": [
+            {
+              "sig": "pub struct Vec2 { x: float, y: float }",
+              "doc": "A 2D vector / point."
+            },
+            {
+              "sig": "pub fn vec2(vx: float, vy: float) -> Vec2",
+              "doc": "Make one.  Texture coordinates are what this is usually carrying."
+            },
+            {
+              "sig": "pub struct Vec3 { x: float, y: float, z: float }",
+              "doc": "A 3D vector / point."
+            },
+            {
+              "sig": "pub fn vec3(vx: float, vy: float, vz: float) -> Vec3",
+              "doc": "Make one.  The workhorse of the package — positions, normals and directions\nare all this type, and which of the three a value is depends on what the\ncaller does with it, not on the type."
+            },
+            {
+              "sig": "pub struct Vec4 { x: float, y: float, z: float, w: float }",
+              "doc": "A 4D vector (homogeneous coordinates)."
+            },
+            {
+              "sig": "pub fn vec4(vx: float, vy: float, vz: float, vw: float) -> Vec4",
+              "doc": "Make one.  The w is what separates a POINT (w = 1, moved by a translation)\nfrom a DIRECTION (w = 0, which a translation must leave alone)."
+            },
+            {
+              "sig": "pub fn add3(va: const Vec3, vb: const Vec3) -> Vec3",
+              "doc": "Component-wise sum.  Answers a FRESH vector and touches neither argument —\nwhich is what the `const` on both of them says."
+            },
+            {
+              "sig": "pub fn sub3(va: const Vec3, vb: const Vec3) -> Vec3",
+              "doc": "The way from `vb` to `va`.  `sub3(target, eye)` is where the camera is\nlooking; length and direction both come out of it."
+            },
+            {
+              "sig": "pub fn scale3(sv: const Vec3, ss: float) -> Vec3",
+              "doc": "Stretch by a scalar.  After `normalize3` this reads as *that far along that\ndirection*, which is how a step or an offset is built."
+            },
+            {
+              "sig": "pub fn dot3(da: const Vec3, db: const Vec3) -> float",
+              "doc": "How much of `da` points along `db`.  Zero is perpendicular and negative is\nfacing away — the one test a back-face cull and a diffuse light term are\nboth written on."
+            },
+            {
+              "sig": "pub fn cross(ca: const Vec3, cb: const Vec3) -> Vec3",
+              "doc": "The vector perpendicular to both, right-handed.  A triangle's face normal is\nthe cross of two of its edges, which is where most calls come from."
+            },
+            {
+              "sig": "pub fn length3(lv: const Vec3) -> float",
+              "doc": "How long it is.  Comparing two lengths does not need the square root —\n`dot3(v, v)` orders them the same way and is cheaper."
+            },
+            {
+              "sig": "pub fn normalize3(nv: const Vec3) -> Vec3",
+              "doc": "The same direction at length 1 — what a normal, a light direction and an axis\nall have to be before the arithmetic below means anything.\n\n⚠ A ZERO vector answers ZERO rather than a NaN, so a degenerate triangle\npoisons one normal instead of the whole mesh.\nExample: @MSH-005"
+            },
+            {
+              "sig": "pub struct Mat4 { m: vector<float> }",
+              "doc": "A 4x4 transformation matrix stored as 16 floats in column-major order.\nm[0..3] = column 0, m[4..7] = column 1, m[8..11] = column 2, m[12..15] = column 3."
+            },
+            {
+              "sig": "pub fn mat4_identity() -> Mat4",
+              "doc": "Create an identity matrix."
+            },
+            {
+              "sig": "pub fn mat4_translate(tx: float, ty: float, tz: float) -> Mat4",
+              "doc": "Create a translation matrix."
+            },
+            {
+              "sig": "pub fn mat4_scale(sx: float, sy: float, sz: float) -> Mat4",
+              "doc": "Create a scale matrix: `sx`, `sy`, `sz` scale each axis on its own, so equal\nvalues scale uniformly."
+            },
+            {
+              "sig": "pub fn mat4_mul(ma: const Mat4, mb: const Mat4) -> Mat4",
+              "doc": "Multiply two 4x4 matrices (A * B). Result = A applied after B.\nExample: @MSH-004"
+            },
+            {
+              "sig": "pub fn mat4_transform(tm: const Mat4, tv: const Vec3) -> Vec3",
+              "doc": "Transform a Vec3 by a Mat4 (as a point, w=1).\nExample: @MSH-004"
+            },
+            {
+              "sig": "pub fn mat4_perspective(fov_y: float, aspect: float, near: float, far: float) -> Mat4",
+              "doc": "Perspective projection matrix.\nfov_y = vertical field of view in radians, aspect = width/height."
+            },
+            {
+              "sig": "pub fn mat4_look_at(eye: const Vec3, target: const Vec3, up: const Vec3) -> Mat4",
+              "doc": "View matrix looking from eye towards target with up direction.\nExample: @MSH-005"
+            },
+            {
+              "sig": "pub fn mat4_rotate_y(angle: float) -> Mat4",
+              "doc": "Rotation around the Y axis by angle radians: a quarter turn takes +x to +z.  The three\nrotations turn the same way, clockwise seen from the far end of their axis."
+            },
+            {
+              "sig": "pub fn mat4_rotate_x(angle: float) -> Mat4",
+              "doc": "Rotation around the X axis by angle radians: a quarter turn takes +z to +y."
+            },
+            {
+              "sig": "pub fn mat4_rotate_z(angle: float) -> Mat4",
+              "doc": "Rotation around the Z axis by angle radians: a quarter turn takes +y to +x.  In a world whose\nz is up, a heading counted counter-clockwise from above turns by its negative."
+            },
+            {
+              "sig": "pub fn mat4_ortho(left: float, right: float, bottom: float, top: float, near: float, far: float) -> Mat4",
+              "doc": "Orthographic projection matrix.\nMaps the box [left,right] x [bottom,top] x [near,far] to the [-1,1] cube."
+            },
+            {
+              "sig": "pub fn mat4_trs(tx: float, ty: float, tz: float, ry: float, sx: float, sy: float, sz: float) -> Mat4",
+              "doc": "Combined translate + rotate_y + scale in one call.\nExample: @MSH-004"
+            },
+            {
+              "sig": "pub struct Vertex { pos: math::Vec3, normal: math::Vec3, uv: math::Vec2 }",
+              "doc": "A single vertex with position, normal, and texture coordinates."
+            },
+            {
+              "sig": "pub fn vertex(vp: math::Vec3, vn: math::Vec3, vuv: math::Vec2) -> Vertex",
+              "doc": "One vertex: where it is, which way it faces, and where it samples a texture.\n`mesh_to_floats_uv` writes those three in exactly this order, so a GL\nconsumer's attribute layout is read off this line."
+            },
+            {
+              "sig": "pub struct Triangle { a: integer, b: integer, c: integer }",
+              "doc": "A triangle defined by three vertex indices."
+            },
+            {
+              "sig": "pub struct Mesh { name: text, vertices: vector<Vertex>, triangles: vector<Triangle> }",
+              "doc": "A mesh: a collection of vertices and triangles."
+            },
+            {
+              "sig": "pub fn mesh(mn: text) -> Mesh",
+              "doc": "An empty mesh under a name.  Fill it with `add_vertex`, then `add_triangle`\nwith the indices `add_vertex` handed back — the triangles index the vertex\narray, so a vertex shared by two faces is added once and named twice."
+            },
+            {
+              "sig": "pub fn add_vertex(self: Mesh, av: Vertex) -> integer",
+              "doc": "Add a vertex to the mesh and return its index.\nExample: @MSH-001"
+            },
+            {
+              "sig": "pub fn add_triangle(self: Mesh, ti0: integer, ti1: integer, ti2: integer)",
+              "doc": "Add a triangle by vertex indices.\nExample: @MSH-001"
+            },
+            {
+              "sig": "pub fn add_quad(self: Mesh, qi0: integer, qi1: integer, qi2: integer, qi3: integer)",
+              "doc": "Build a simple quad (two triangles) from 4 vertices.\nVertices should be in counter-clockwise order.\nExample: @MSH-003"
+            },
+            {
+              "sig": "pub fn cube() -> Mesh",
+              "doc": "Create a unit cube centered at origin (side length 1).\n24 vertices (4 per face with correct per-face normals), 12 triangles."
+            },
+            {
+              "sig": "pub fn plane(pn: text, pw: float, pd: float) -> Mesh",
+              "doc": "Create a flat horizontal plane centered at origin.\npw = width (x-axis), pd = depth (z-axis); normal = (0, 1, 0).\nExample: @MSH-003"
+            },
+            {
+              "sig": "pub fn sphere(sn: text, sr: float, ss: integer, st: integer) -> Mesh",
+              "doc": "Create a UV sphere centered at origin.\nsr = radius, ss = longitudinal slices (≥3), st = latitudinal stacks (≥2).\nProduces (ss+1)*(st+1) vertices and ss*st*2 triangles.  Fewer slices or stacks\nare not refused: they build that many, a flat or degenerate solid."
+            },
+            {
+              "sig": "pub fn mesh_to_floats_uv(mu: const Mesh) -> vector<single>",
+              "doc": "Flatten a mesh to a vector<single> for GL upload.\nExpands triangles: for each triangle, emits 3 vertices with pos+normal (stride=6).\nReturns the flat buffer suitable for gl_upload_vertices(data, 6).\nFlatten a mesh to a vector<single> with UV coords for GL upload.\nExpands triangles: for each triangle, emits 3 vertices with pos+normal+uv (stride=8).\nReturns the flat buffer suitable for gl_upload_vertices(data, 8).\nExample: @MSH-002"
+            },
+            {
+              "sig": "pub fn mesh_to_floats(mf: const Mesh) -> vector<single>",
+              "doc": "Flatten a mesh to a vector<single> for GL upload.\nExample: @MSH-002"
+            },
+            {
+              "sig": "pub struct Material { name: text, base_color_r: float, base_color_g: float, base_color_b: float, base_color_a: float, metallic: float, roughness: float }",
+              "doc": "A simple PBR-like material."
+            },
+            {
+              "sig": "pub fn material(mname: text) -> Material",
+              "doc": "A neutral material: light grey, half rough, not metal.  Everything below\nadjusts this rather than building one from nothing, so a new field gets a\nsane value in one place."
+            },
+            {
+              "sig": "pub fn material_color(mname: text, mr: float, mg: float, mb: float) -> Material",
+              "doc": "Shorthand: opaque dielectric material with the given color."
+            },
+            {
+              "sig": "pub fn material_metal(mname: text, mr: float, mg: float, mb: float, mrough: float) -> Material",
+              "doc": "Shorthand: metallic material with the given color and roughness."
+            },
+            {
+              "sig": "pub fn set_color(self: Material, scr: float, scg: float, scb: float)",
+              "doc": "Repaint a material in place.  Alpha, metallic and roughness are left alone,\nwhich is what makes this safe to call on a material somebody else built."
+            },
+            {
+              "sig": "pub struct Node { name: text, mesh_idx: integer, material_idx: integer, transform: math::Mat4 }",
+              "doc": "A node in the scene graph with a mesh, material, and transform."
+            },
+            {
+              "sig": "pub fn node(nn: text, nm: integer, nmat: integer) -> Node",
+              "doc": "Put a mesh in the scene at the origin, naming the mesh and the material by\nthe indices `add_mesh` and `add_material` answered.  `node_at` is this with a\ntransform, and is the one to reach for — a node built here and then mutated\nis two steps where one would do."
+            },
+            {
+              "sig": "pub fn node_at(nn: text, nm: integer, nmat: integer, xf: math::Mat4) -> Node",
+              "doc": "Create a node with an explicit transform (avoids mutation of transform field)."
+            },
+            {
+              "sig": "pub struct Camera { name: text, fov: float, near: float, far: float, position: math::Vec3, target: math::Vec3 }",
+              "doc": "A camera as data: where it stands, what it looks at, its vertical field in\nDEGREES and its clipping planes.  `camera` below builds one with defaults."
+            },
+            {
+              "sig": "pub fn camera(cname: text) -> Camera",
+              "doc": "A camera with usable defaults: field 60, clipping at 0.1 and 100, standing at\nz = 5 and looking at the origin.\n\n⚠ THE FIELD IS IN DEGREES AND NOTHING HERE CONVERTS IT.  `Camera` is carried\nas data — no routine in this package or in `glb` reads `fov` — so the caller\nthat eventually builds a projection owns the conversion, and\n`mat4_perspective` wants RADIANS.  Handing it this number unchanged asks for a\n60-radian field and gets a picture nobody can read."
+            },
+            {
+              "sig": "pub enum LightType { Directional, Point, Spot }",
+              "doc": "Which kind a `Light` is.  `directional_light` and `point_light` build the first\ntwo; a `Spot` is written by setting `light_type` on a `Light` directly."
+            },
+            {
+              "sig": "pub struct Light { name: text, light_type: LightType, color_r: float, color_g: float, color_b: float, intensity: float, position: math::Vec3, direction: math::Vec3 }",
+              "doc": "A punctual light (glTF's KHR_lights_punctual): its kind, colour, intensity, and\nthe position or direction the kind uses."
+            },
+            {
+              "sig": "pub fn directional_light(ln: text, lr: float, lg: float, lb: float, li: float, ldir: math::Vec3) -> Light",
+              "doc": "A light with a direction and no place — the sun.  Every surface in the scene\nreceives it at the same angle, however far away it is."
+            },
+            {
+              "sig": "pub fn point_light(ln: text, lr: float, lg: float, lb: float, li: float, lpos: math::Vec3) -> Light",
+              "doc": "A light with a place and no direction — a lamp.  It carries a direction field\nbecause `Light` is one struct for all three kinds; nothing reads it here."
+            },
+            {
+              "sig": "pub struct Scene { name: text, meshes: vector<mesh::Mesh>, materials: vector<Material>, nodes: vector<Node>, cameras: vector<Camera>, lights: vector<Light> }",
+              "doc": "A complete 3D scene."
+            },
+            {
+              "sig": "pub fn scene(sn: text) -> Scene",
+              "doc": "An empty scene.  The five `add_*` below fill it, and each answers the INDEX\nthe rest of the scene refers to that thing by."
+            },
+            {
+              "sig": "pub fn add_mesh(self: Scene, sm: mesh::Mesh) -> integer",
+              "doc": "Add a mesh to the scene and return its index."
+            },
+            {
+              "sig": "pub fn add_material(self: Scene, smat: Material) -> integer",
+              "doc": "Add a material to the scene and return its index."
+            },
+            {
+              "sig": "pub fn add_node(self: Scene, sn: Node)",
+              "doc": "Add a node to the scene."
+            },
+            {
+              "sig": "pub fn add_camera(self: Scene, sc: Camera)",
+              "doc": "Add a camera to the scene."
+            },
+            {
+              "sig": "pub fn add_light(self: Scene, sl: Light) -> integer",
+              "doc": "Add a light and answer its index."
+            }
+          ],
+          "published": "2026-12-29T10:07:46Z"
         }
       }
     },
