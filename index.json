@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-29T10:07:46Z",
+  "updated": "2026-12-29T10:51:29Z",
   "packages": {
     "cbor": {
       "description": "Signable canonical CBOR (RFC 8949), pure loft — canonical map-key ordering, full decode, byte-identical encode->decode->encode, native == wasm.",
@@ -47044,6 +47044,321 @@
             }
           ],
           "published": "2026-11-29T13:10:24Z"
+        },
+        "0.1.11": {
+          "url": "https://github.com/loft-lang/loft-libs-world/releases/download/hex_terrain-v0.1.11/hex_terrain-0.1.11.tar.gz",
+          "sha256": "0fac0e4673d2b57f183c97cf4dd8b0cafef34106e77ca372e055787475484330",
+          "size": 91813,
+          "loft": ">=2026.12.20261224",
+          "api_compatible_with": "0.1.11",
+          "data_compatible_with": "0.1.11",
+          "subpath": "hex_terrain",
+          "deps": {
+            "hex_grid": ">=0.1"
+          },
+          "api": [
+            {
+              "sig": "pub struct TerrainType { tt_key: text, tt_rise: float, tt_steep: float, tt_wet: boolean }",
+              "doc": "One terrain type = content (a bundle row in the consuming game).\ntt_rise and tt_steep are INDEPENDENT; tt_wet marks water bodies (sea/lake):\nthey take no relief and no boundary contest."
+            },
+            {
+              "sig": "pub struct TerrainParams { tp_seed: integer, tp_tile: float, tp_sea: float, tp_lake_fill: float, tp_acc_min: float, tp_meander: float, tp_river_least: float = 4.0, tp_dune: float = 16.0, tp_seg_min: float, tp_nb_base: float, tp_nb_boost: float, tp_steep_delta: float, tp_carve_max: float, tp_valley_w: float, tp_valley_max: float, tp_detail_wl: float, tp_ridge_wl: float, tp_warp: float }",
+              "doc": "Algorithm parameters (engine side).  terrain_params() gives the blueprint's\nuser-tuned defaults; every field is meters unless noted."
+            },
+            {
+              "sig": "pub fn terrain_params(seed: integer, tile: float) -> TerrainParams",
+              "doc": "The knobs a generated terrain is built from: a seed and a tile size, plus the thresholds\nthat follow.  Hold one and the terrain is reproducible — same params, same world."
+            },
+            {
+              "sig": "pub struct Terrain { tr_nx: integer, tr_ny: integer, tr_h: vector<float>, tr_mat: vector<integer>, tr_moist: vector<float>, tr_flow: vector<integer>, tr_acc: vector<float>, tr_relief: vector<float>, tr_wet: vector<boolean>, tr_coast: vector<float> = [], tr_mud: vector<float> = [] }",
+              "doc": "Parallel per-cell vectors, index = r * tr_nx + c (odd-r offset coords)."
+            },
+            {
+              "sig": "pub fn terrain_new(nx: integer, ny: integer) -> Terrain",
+              "doc": "An empty nx-by-ny terrain: height, material and moisture per cell, all parallel, so a\ncell index means the same thing in each."
+            },
+            {
+              "sig": "pub fn terrain_idx(t: const Terrain, c: integer, r: integer) -> integer",
+              "doc": "The flat index of column c, row r.  The one place the row-major layout is written down."
+            },
+            {
+              "sig": "pub fn terrain_center(p: TerrainParams, c: integer, r: integer) -> (float, float)",
+              "doc": "Cell center in world meters — hex_grid's odd-r lattice scaled so the\nhorizontal pitch equals tp_tile (hex_grid's unit pitch is SQRT3).\n\nExample: @HXT-001"
+            },
+            {
+              "sig": "pub fn terrain_flow_to(t: const Terrain, c: integer, r: integer) -> (integer, integer)",
+              "doc": "The downstream cell of (c, r) — itself when it has no flow direction."
+            },
+            {
+              "sig": "pub fn terrain_hash01(seed: integer, ix: integer, iy: integer, ch: integer) -> float",
+              "doc": "A reproducible value in 0..1 for this seed and cell.  A hash, not a random: the same\ninputs give the same answer on every machine and every run, which is what makes a\ngenerated world shareable by seed alone."
+            },
+            {
+              "sig": "pub fn terrain_vnoise(seed: integer, x: float, y: float, wl: float, ch: integer) -> float",
+              "doc": "Smooth value noise at a world point, at the given wavelength.  Built on `terrain_hash01`,\nso it inherits the same reproducibility."
+            },
+            {
+              "sig": "pub fn terrain_fbm(seed: integer, x: float, y: float, wl0: float, octaves: integer, ch: integer) -> float",
+              "doc": "Fractal sum, roughly in [-1, 1]."
+            },
+            {
+              "sig": "pub fn terrain_detail_at(p: TerrainParams, x: float, y: float) -> float",
+              "doc": "Detail noise with DOMAIN WARP (the sampling space is swirled by a second\nnoise so the value-noise lattice never reads as a repeating pattern)."
+            },
+            {
+              "sig": "pub fn terrain_ridge_at(p: TerrainParams, x: float, y: float) -> float",
+              "doc": "LOW-frequency ridged field, crest-sharpened: roughly ONE combined crest per\nsteep zone — peaks consolidate into ridgelines instead of speckling."
+            },
+            {
+              "sig": "pub fn terrain_hydrology(t: Terrain, p: TerrainParams, lake_mat: integer)",
+              "doc": "PRIORITY-FLOOD pit fill + steepest-descent flow + accumulation.  After this\nevery land cell drains to the sea; cells the flood raised by more than\ntp_lake_fill become lakes (material set to lake_mat).\n\nExample: @HXT-003"
+            },
+            {
+              "sig": "pub fn terrain_relief_pass(t: Terrain, types: vector<TerrainType>, p: TerrainParams)",
+              "doc": "Wet flags + the compounded neighbor relief.  Call AFTER the caller has\nclassified land materials (relief reads the final wet set).\n\nExample: @HXT-004"
+            },
+            {
+              "sig": "pub struct TerrainSurf { sf_h: float, sf_blend: float, sf_mat: integer, sf_mix: float, sf_relief: float, sf_moist: float, sf_watery: float, sf_lakey: float, sf_shore: float = 1.0e9, sf_dune: float = 0.0, sf_mud: float = 0.0 }",
+              "doc": "One blended surface record at a fine point."
+            },
+            {
+              "sig": "pub fn terrain_coast(t: Terrain, p: TerrainParams)",
+              "doc": "COASTS.  A cell is land or sea, and blending cells leaves the outline of hexes along every shore.\n`terrain_coast` gives each cell how much land lies round it, two cells far, so the outline runs\nsmoothly past any one of them.  Land gains on the sea all along it: bays fill in, but not where\na river comes out, and never so that two lands meet.  A river that drains much brings mud, and\nbuilds land out into the sea round its mouth.  Land stays land.\n\nRun it once, after `terrain_hydrology` and before `terrain_rivers`; `terrain_world` does.\n\nExample: @HXT-018"
+            },
+            {
+              "sig": "pub fn terrain_surface_at(t: Terrain, types: vector<TerrainType>, p: TerrainParams, x: float, y: float) -> TerrainSurf",
+              "doc": "Smooth kernel blend of the overland cells around (x, y) + the boundary-line\ncontest + the fine height.  Pure function — THE seam invariant lives here.\n\nExample: @HXT-002\nExample: @HXT-008"
+            },
+            {
+              "sig": "pub fn terrain_blend_h(t: Terrain, p: TerrainParams, x: float, y: float) -> float",
+              "doc": "Lightweight coarse-blend height only (for slopes along river courses).\n\nExample: @HXT-005\nExample: @HXT-006"
+            },
+            {
+              "sig": "pub fn terrain_lake_field(p: TerrainParams, x: float, y: float, lakey: float) -> float",
+              "doc": "The fractally jittered lake contour field (>= 0.5 = lake water)."
+            },
+            {
+              "sig": "pub fn terrain_water_at(t: Terrain, types: vector<TerrainType>, p: TerrainParams, x: float, y: float) -> boolean",
+              "doc": "Is (x, y) open water (sea by the fine height contour, or lake)?  PRE-carve —\nthis is the shoreline rivers attach to.\n\nExample: @HXT-007"
+            },
+            {
+              "sig": "pub fn terrain_lakes(t: const Terrain, types: const vector<TerrainType>, p: const TerrainParams) -> vector<float?>",
+              "doc": "The level each lake's water lies at, a cell's own by its index; null for a cell that is no\nlake.  Run it once, after `terrain_hydrology` and the land's own materials, as\n`terrain_rivers` is.\n\nA lake is every wet cell above the sea that touches another of it.  Its cells do not stand\nat one height: the flood raises each a little over the one it drains to, so that water\nflows.  The level is that of the lowest, where the lake runs out.\n\nExample: @HXT-010"
+            },
+            {
+              "sig": "pub fn terrain_lake_level(t: const Terrain, p: const TerrainParams, levels: const vector<float?>, x: float, y: float) -> float?",
+              "doc": "The level of the lake at (x, y): that of the nearest lake cell `terrain_sample` blends there,\nnull when it blends none.  `levels` is what `terrain_lakes` answered.  Wherever the sample\nsays lake (`ts_water` 3) there is one; it answers on the shore as well, where the sample's\nown height climbs out of the water.\n\nExample: @HXT-010"
+            },
+            {
+              "sig": "pub struct TerrainRiver { rv_x: vector<float>, rv_y: vector<float>, rv_w: vector<float>, rv_d: vector<float>, rv_vw: vector<float>, rv_l: vector<float>, rv_x0: float, rv_y0: float, rv_x1: float, rv_y1: float }",
+              "doc": "One river course PIECE: fine polyline (ends ON the shorelines) with\nper-vertex water width, carve depth and valley falloff width."
+            },
+            {
+              "sig": "pub fn terrain_river_wide(rv: const TerrainRiver, k: integer) -> float",
+              "doc": "How wide the water is at point `k` of its course, metres."
+            },
+            {
+              "sig": "pub fn terrain_edge_cross(p: TerrainParams, ca: integer, ra: integer, cb: integer, rb: integer) -> (float, float)",
+              "doc": "THE EDGE BIT (user rule): a river never exits mid-side; each shared edge\ncarries one canonical left/right bit.  Both tiles hash the SORTED cell pair,\nso they derive the same crossing point — seamless."
+            },
+            {
+              "sig": "pub fn terrain_control_pt(p: TerrainParams, c: integer, r: integer) -> (float, float)",
+              "doc": "The interior routing point of a tile (hash-jittered off-center; the natural\nconfluence spot — tributaries entering the tile share it)."
+            },
+            {
+              "sig": "pub fn terrain_rivers(t: Terrain, types: vector<TerrainType>, p: TerrainParams) -> vector<TerrainRiver>",
+              "doc": "All river course pieces, fully shaped: anchors (edge bits + control points)\n-> fractal displacement -> corner-cut smoothing -> shoreline trim -> width/\ndepth/valley-width per vertex (slope-shaped + the estuary depth bonus).\n\nExample: @HXT-002"
+            },
+            {
+              "sig": "pub fn terrain_rivers_near(rivers: const vector<TerrainRiver>, p: TerrainParams, x0: float, y0: float, x1: float, y1: float) -> vector<TerrainRiver>",
+              "doc": "What a box needs of `rivers`: of each river that comes near it, the stretch that does.\n`terrain_sample` answers the same with these for every point in the box, and sooner: a river is\nwhole from its head to its mouth, and on a large map that is long.  Only `ts_rdist` may be larger\npast the distance it is exact to.\n\nExample: @HXT-015"
+            },
+            {
+              "sig": "pub struct TerrainSample { ts_h: float, ts_mat: integer, ts_water: integer, ts_rdist: float, ts_shore: float = 1.0e9, ts_dune: float = 0.0, ts_mud: float = 0.0 }",
+              "doc": "The terrain at one point, as `terrain_sample` answers it: the carved height, the land\nmaterial, the water there (0 dry, 1 river, 2 sea, 3 lake) and the distance to the nearest\nriver."
+            },
+            {
+              "sig": "pub fn terrain_sample(t: Terrain, types: vector<TerrainType>, p: TerrainParams, rivers: vector<TerrainRiver>, x: float, y: float) -> TerrainSample",
+              "doc": "The full sample: surface + ADDITIVE valley carving from every course near\nthe point + the water classification (sea floods the carved mouth).  Pure\nfunction of (t, types, p, rivers, x, y) — THE window-independence invariant.\n\nExample: @HXT-007"
+            },
+            {
+              "sig": "pub struct TerrainShape { sh_sea: float, sh_deep: float, sh_wide: float, sh_top: float, sh_low: float, sh_old: float, sh_old_apart: float, sh_rough: float, sh_gather: float, sh_steep: float, sh_fold: float, sh_lakes: float = 0.35, sh_inland: float = 100000.0, sh_moors: float = 0.5 }",
+              "doc": "How one continent differs from the next.  Heights are metres over the sea, lengths metres."
+            },
+            {
+              "sig": "pub struct TerrainCell { ce_seed: integer, ce_part: integer, ce_kind: integer, ce_c: integer, ce_r: integer, ce_x: float, ce_y: float, ce_h: float, ce_acc: float, ce_place: integer, ce_drop: float, ce_other: integer, ce_mix: float, ce_shore: integer, ce_moor: boolean = false }",
+              "doc": "What a program is told of a cell."
+            },
+            {
+              "sig": "pub struct TerrainRules { ru_shape: fn(integer, integer, float) -> TerrainShape, ru_lift: fn(integer, const TerrainShape, integer, float, float) -> float, ru_push: fn(integer, const TerrainShape, integer, float, float, float) -> float, ru_touch: fn(const TerrainCell) -> float, ru_ground: fn(const TerrainCell) -> integer, ru_lake: fn(integer) -> integer }",
+              "doc": "The routines a program may put in place of the library's own.  The first integer of the ones\nthat are not given a cell is the continent's kind."
+            },
+            {
+              "sig": "pub struct TerrainContinent { co_name: text, co_kind: integer, co_x: float, co_y: float, co_size: float, co_shore: float }",
+              "doc": "One continent of a world."
+            },
+            {
+              "sig": "pub struct TerrainJoin { jo_a: integer, jo_b: integer, jo_land: float, jo_rise: float, jo_wide: float, jo_field: float = 0.0 }",
+              "doc": "How two continents meet by land.  Two that are not joined always have sea between them."
+            },
+            {
+              "sig": "pub struct TerrainPlan { pl_continents: vector<TerrainContinent>, pl_joins: vector<TerrainJoin> }",
+              "doc": "The continents of a world and how they join."
+            },
+            {
+              "sig": "pub struct TerrainLand { la_name: text, la_kind: integer, la_seed: integer, la_shape: TerrainShape, la_cells: integer, la_x: float, la_y: float, la_top: float, la_top_c: integer, la_top_r: integer, la_grounds: vector<integer> }",
+              "doc": "What there is to know of a continent before anybody lands on it."
+            },
+            {
+              "sig": "pub struct TerrainWorld { tw_map: Terrain, tw_part: vector<integer>, tw_lands: vector<TerrainLand> }",
+              "doc": "A world: the map every other routine here reads, whose each cell is, and its continents."
+            },
+            {
+              "sig": "pub fn terrain_draw(seed: integer, ch: integer, least: float, most: float) -> float",
+              "doc": "A number for this seed between `least` and `most`, the same every time; `ch` tells one draw\nfrom another."
+            },
+            {
+              "sig": "pub fn terrain_shape(seed: integer, across: float) -> TerrainShape",
+              "doc": "The library's own numbers: no two continents alike.\n\nExample: @HXT-011"
+            },
+            {
+              "sig": "pub fn terrain_lift(_kind: integer, s: const TerrainShape, seed: integer, x: float, y: float) -> float",
+              "doc": "Where there is land when a program does not say: noise in lumps `sh_wide` broad."
+            },
+            {
+              "sig": "pub fn terrain_push(_kind: integer, s: const TerrainShape, seed: integer, x: float, y: float, clash: float) -> float",
+              "doc": "How hard the ground was pushed when a program does not say: by a clash as hard as that is, and\nalong old ranges.  Those follow winding lines `sh_old_apart` from one another, and stretches of\nthem are worn away.\n\nExample: @HXT-017"
+            },
+            {
+              "sig": "pub fn terrain_ground(c: const TerrainCell) -> integer",
+              "doc": "The row of `terrain_world_types()` a cell is, by its height alone."
+            },
+            {
+              "sig": "pub fn terrain_rules() -> TerrainRules",
+              "doc": "The library's own routines; `ru_ground` and `ru_lake` answer the rows of `terrain_world_types()`.\n\nExample: @HXT-012"
+            },
+            {
+              "sig": "pub fn terrain_continent(name: text, kind: integer, x: float, y: float, size: float) -> TerrainContinent",
+              "doc": "A continent round a point of the map (shares of its width and height), with sea about it where\nnothing is joined to it.\n\nExample: @HXT-013"
+            },
+            {
+              "sig": "pub fn terrain_mainland() -> TerrainPlan",
+              "doc": "One land over the whole map, of kind 0, running off its rim.\n\nExample: @HXT-011"
+            },
+            {
+              "sig": "pub fn terrain_world_types() -> vector<TerrainType>",
+              "doc": "Sea, lake, plain, hill and mountain, with a rise made for cells that differ by hundreds of\nmetres.  Pair them with `terrain_world_params`."
+            },
+            {
+              "sig": "pub fn terrain_world_params(seed: integer, tile: float) -> TerrainParams",
+              "doc": "`terrain_params` for a world whose cells differ by hundreds of metres.  There nearly every\nneighbour is steep, and adding for each of them would double the mountains."
+            },
+            {
+              "sig": "pub fn terrain_world(nx: integer, ny: integer, p: TerrainParams, types: vector<TerrainType>, plan: const TerrainPlan, rules: const TerrainRules) -> TerrainWorld",
+              "doc": "The world of `p`'s seed: `nx` by `ny` cells, with its heights, water, grounds and relief, ready\nfor `terrain_rivers` and `terrain_sample`.  `types` are the program's; what\n`ru_ground` and `ru_lake` answer is an index into them.\n\nThe sea lies at `tp_sea`.  Two continents have sea between them, or are joined and then there is a\nway by land from one to the other.  Near a join the numbers of both count, so there `sh_top` may\nbe passed by the taller neighbour's.  The first continent has the world's own seed and every other\none a seed drawn from it by its place in the list, so adding one at the end leaves the numbers of\nthe rest alone.  Where land runs off the map water leaves over the rim, and mountains sink towards it.\n\nExample: @HXT-014\nExample: @HXT-013"
+            },
+            {
+              "sig": "pub fn terrain_land_at(w: const TerrainWorld, p: TerrainParams, x: float, y: float) -> integer?",
+              "doc": "The continent a point in metres belongs to, as an index into `tw_lands`: the sea round one\ncounts as its own.  Null off the map.\n\nExample: @HXT-013"
+            },
+            {
+              "sig": "pub struct TerrainCliffs { cl_steep: float, cl_bare: float, cl_patch: float, cl_layer: float, cl_uneven: float, cl_ledge: float, cl_rest: float, cl_dip: float, cl_fold: float, cl_chute: float }",
+              "doc": "How steep ground breaks up into crags.  Metres, and metres climbed a metre for slopes."
+            },
+            {
+              "sig": "pub fn terrain_cliffs() -> TerrainCliffs",
+              "doc": ""
+            },
+            {
+              "sig": "pub struct TerrainLie { li_dx: float, li_dy: float, li_spur: float }",
+              "doc": "How the ground lies about a point: how much it climbs a metre along x and y, and how far it\nstands out above what is round it (a spur is over 0, a hollow under it), a metre as well."
+            },
+            {
+              "sig": "pub fn terrain_lie(h: float, ring: const vector<float>, near: float, wide: const vector<float>, far: float) -> TerrainLie",
+              "doc": "The lie at a place of height `h`, from the heights round it: six at `near` metres and six at\n`far`, both from +x on, a sixth of a turn further each towards +y."
+            },
+            {
+              "sig": "pub struct TerrainCrag { cr_h: float, cr_stone: boolean, cr_much: float }",
+              "doc": "Ground after it broke up."
+            },
+            {
+              "sig": "pub fn terrain_crag_at(c: const TerrainCliffs, seed: integer, h: float, lie: const TerrainLie, x: float, y: float, much: float = 1.0) -> TerrainCrag",
+              "doc": "What steep ground of height `h` really looks like: crags of ledges and upright faces, with\nloose stone under the faces and in chutes and hollows between the crags.\n\nSpurs and the steepest ground are bare; hollows gather stone; noise as broad as `cl_patch`\nmakes each crag begin and end, so no face runs all the way round a mountain.  Between two\nledges the ground still climbs what it did, so nothing moves by more than about a layer.\n`much` under 1 keeps the ground as it was: near a river, or where a program wants no cliffs.\n\nThe height of ONE point: a face is between two points on either side of it, and how sharp it\nstands is how close together a program asks.\n\nExample: @HXT-016"
+            },
+            {
+              "sig": "pub struct TerrainWayRule { wr_grade: float, wr_climb: float = 0.0, wr_lean: float = 0.0, wr_soft: float = 1.0, wr_wet: integer = -1, wr_river: float = 0.0, wr_cut: float = 40.0, wr_under: float = 0.0, wr_deep: float = 0.0, wr_over: float = 0.0, wr_high: float = 0.0, wr_shared: float = 0.4, wr_spot: float = 0.5 }",
+              "doc": "What one kind of way costs to lay; metres unless it says otherwise."
+            },
+            {
+              "sig": "pub struct TerrainWays { ws_rule: TerrainWayRule, ws_nx: integer, ws_ny: integer, ws_tile: float, ws_side: vector<integer>, ws_tri: vector<integer>, ws_x: vector<float>, ws_y: vector<float>, ws_g: vector<float>, ws_z: vector<float>, ws_mid: vector<float>, ws_dear: vector<float>, ws_wide: vector<boolean>, ws_laid: vector<boolean>, ws_ends: vector<TerrainWayEnd>, ws_far: vector<float>, ws_back: vector<integer>, ws_by: vector<integer>, ws_seen: vector<integer>, ws_turn: integer }",
+              "doc": "The ways of one rule over one map."
+            },
+            {
+              "sig": "pub struct TerrainLine { tl_x: vector<float>, tl_y: vector<float>, tl_z: vector<float>, tl_on: vector<integer>, tl_x0: float, tl_y0: float, tl_x1: float, tl_y1: float }",
+              "doc": "A stretch of way: points about 30 m apart."
+            },
+            {
+              "sig": "pub struct TerrainLineAt { la_off: float, la_z: float, la_on: integer, la_line: integer }",
+              "doc": "The nearest place on a way: how far off, how high it lies and what it lies on there."
+            },
+            {
+              "sig": "pub fn terrain_ways(t: Terrain, types: vector<TerrainType>, p: TerrainParams, rivers: const vector<TerrainRiver>, rule: const TerrainWayRule) -> TerrainWays",
+              "doc": "The map as one rule sees it: where each side can be crossed, and what every pass costs.\n\nExample: @HXT-022"
+            },
+            {
+              "sig": "pub fn terrain_way_join(w: TerrainWays, ax: float, ay: float, ha: float, bx: float, by: float, hb: float, most: float = 1.0e12) -> float?",
+              "doc": "Lay the cheapest way between two places that lie `ha` and `hb` high, and answer its price in\nmetres of level line; null when there is none, or none under `most`.\n\nExample: @HXT-022, @HXT-024"
+            },
+            {
+              "sig": "pub fn terrain_ways_ease(w: TerrainWays, t: Terrain, types: vector<TerrainType>, p: TerrainParams, rivers: const vector<TerrainRiver>, beside: const TerrainWays?)",
+              "doc": "Draw the ways out straight, as far as the land lets them: each side's spot goes to where the\nstraight way between its neighbours crosses the side, while that is dry and no further off the\nline's height than it was.  The heights a join steps by go to the land's own, as far as the\ngrade lets them, or level land would carry a bank.  `beside` is another rule's ways, eased already: where both cross a\nside they keep apart.  Call it when everything is joined.\n\nExample: @HXT-022"
+            },
+            {
+              "sig": "pub fn terrain_way_lines(w: const TerrainWays, t: Terrain, types: vector<TerrainType>, p: TerrainParams, rivers: const vector<TerrainRiver>) -> vector<TerrainLine>",
+              "doc": "All that was laid, as lines.  A side's direction is that of the lines on both its sides\ntogether, so each leaves a triangle the way the next goes on.\n\nExample: @HXT-022"
+            },
+            {
+              "sig": "pub fn terrain_lines_meet(lines: vector<TerrainLine>, others: const vector<TerrainLine>, reach: float, grade: float, clear: float = 0.0)",
+              "doc": "Where lines cross `others` on the ground they take their height: a level crossing.  The height\nlies level for `reach` about it, and eases off from there no steeper than `grade` more than the\nline had; it goes by the distance to the crossing, so lines that join each other stay joined.\nFor the lines of a second rule, once the first's are known.\nMore than `clear` apart in height they do not meet: one passes over the other.  0 is no such limit.\n\nExample: @HXT-023"
+            },
+            {
+              "sig": "pub fn terrain_lines_near(lines: const vector<TerrainLine>, x0: float, y0: float, x1: float, y1: float, reach: float) -> vector<TerrainLine>",
+              "doc": "The lines that come within `reach` of a box.  Ask those instead of all of them.\n\nExample: @HXT-023"
+            },
+            {
+              "sig": "pub fn terrain_line_at(lines: const vector<TerrainLine>, x: float, y: float) -> TerrainLineAt",
+              "doc": "The nearest place on any of these lines; `la_off` is 1e9 when there are none.\n\nExample: @HXT-023"
+            },
+            {
+              "sig": "pub struct TerrainPieceWay { pw_from: text, pw_at: float, pw_to: text, pw_end: float, pw_via: vector<float>, pw_off: integer = -1, pw_t: float = 0.0 }",
+              "doc": "One way of a piece."
+            },
+            {
+              "sig": "pub struct TerrainPiece { pc_name: text, pc_weight: float, pc_ways: vector<TerrainPieceWay> }",
+              "doc": ""
+            },
+            {
+              "sig": "pub struct TerrainStroke { so_x: vector<float>, so_y: vector<float>, so_h: vector<float>, so_stem: integer, so_root: integer, so_a: integer, so_b: integer }",
+              "doc": "A way as it lies on the map.  Those it joins or leaves are named by their place in the answer; -1 is none."
+            },
+            {
+              "sig": "pub fn terrain_pieces_fault(pieces: const vector<TerrainPiece>) -> text",
+              "doc": "Why these pieces cannot be laid; \"\" when they can."
+            },
+            {
+              "sig": "pub fn terrain_pieces_lay(t: Terrain, p: TerrainParams, pieces: const vector<TerrainPiece>, takes: const vector<boolean>, seed: integer, half: float, step: float, land: fn(float, float) -> float?) -> vector<TerrainStroke>",
+              "doc": "Lay these pieces over a map.  `takes` says of each triangle (`terrain_ways`' order: a cell's place\ntimes two, and which of the two above it) whether it holds one.  `half` is how wide half a stroke is at\nits thickest and `step` how far apart its points lie, in metres.  `land` answers the height of a place,\nnull where none may lie; a stroke ends before such a place and before one it does not belong to.\n\nExample: @HXT-025"
+            },
+            {
+              "sig": "pub fn terrain_stroke_drop(all: vector<TerrainStroke>, i: integer)",
+              "doc": "Take stroke `i` out: it keeps its place in the list, with no points, and what joined or left it ends there."
+            },
+            {
+              "sig": "pub fn terrain_stroke_thick(all: const vector<TerrainStroke>, i: integer, j: integer) -> float",
+              "doc": "How thick stroke `i` is at its point `j`, 0 to 1: thin at a tip, as thick as what it leaves lets it be,\nand the same on both sides of a joint.\n\nExample: @HXT-025"
+            }
+          ],
+          "published": "2026-12-29T10:51:29Z"
         }
       }
     },
